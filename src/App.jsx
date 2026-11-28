@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { MineScene } from "./MineSceneV2.jsx";
+import { MineScene } from "./MineSceneV3.jsx";
 
 function LoadingScreen({ progress }) {
   return (
