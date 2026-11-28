@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { MineScene } from "./MineSceneV3.jsx";
+import { LampCornerPlacement, TableProps } from "./TableProps.jsx";
 
 function LoadingScreen({ progress }) {
   return (
@@ -49,6 +50,8 @@ export default function App() {
         onCreated={() => setSceneReady(true)}
       >
         <MineScene started={started} />
+        <TableProps />
+        <LampCornerPlacement />
       </Canvas>
 
       <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
