@@ -78,29 +78,48 @@ function Floor() {
 
 function Table() {
   const planks = [-0.52, -0.17, 0.18, 0.53];
+  const scratches = [
+    [-0.72, -0.55, 0.48, -0.025], [-0.24, -0.33, 0.22, 0.018],
+    [0.31, -0.48, 0.34, -0.02], [0.68, -0.2, 0.26, 0.025],
+    [-0.46, 0.04, 0.31, 0.02], [0.08, 0.28, 0.43, -0.018],
+    [0.63, 0.52, 0.28, 0.024], [-0.7, 0.5, 0.22, -0.02],
+    [-0.05, -0.02, 0.2, -0.04], [0.38, 0.13, 0.19, 0.035],
+  ];
   return <group position={[0, 0, -1.15]}>
     {planks.map((z, i) => (
-      <mesh key={i} position={[0, 1.16, z]} castShadow receiveShadow>
-        <boxGeometry args={[2.55, 0.16, 0.32]} />
-        <meshStandardMaterial color={i % 2 ? "#543b28" : "#64472f"} roughness={0.94} />
+      <mesh key={i} position={[(i % 2 ? 0.018 : -0.015), 1.16 + (i % 2) * 0.008, z]} rotation={[0, 0, (i % 2 ? 0.004 : -0.006)]} castShadow receiveShadow>
+        <boxGeometry args={[2.55 - (i === 0 ? 0.08 : 0), 0.16, 0.32]} />
+        <meshStandardMaterial color={["#493322", "#38291e", "#513a26", "#403020"][i]} roughness={0.99} />
       </mesh>
     ))}
-    {[-1.05, 1.05].flatMap((x) => [-0.47, 0.47].map((z) => (
-      <mesh key={x + ":" + z} position={[x, 0.55, z]} castShadow receiveShadow>
+    {[-1.05, 1.05].flatMap((x) => [-0.47, 0.47].map((z, i) => (
+      <mesh key={x + ":" + z} position={[x + (i ? 0.015 : -0.01), 0.55, z]} rotation={[0.012 * i, 0, 0.01 * (x < 0 ? 1 : -1)]} castShadow receiveShadow>
         <boxGeometry args={[0.17, 1.1, 0.17]} />
-        <meshStandardMaterial color="#493422" roughness={0.95} />
+        <meshStandardMaterial color="#38291d" roughness={0.99} />
       </mesh>
     )))}
     {[-0.84, 0.84].map((x) => (
       <mesh key={x} position={[x, 0.83, 0]} castShadow>
         <boxGeometry args={[0.12, 0.13, 1.1]} />
-        <meshStandardMaterial color="#3b2b20" roughness={1} />
+        <meshStandardMaterial color="#302218" roughness={1} />
       </mesh>
     ))}
-    {[-0.75, -0.35, 0.28, 0.72].map((x, i) => (
-      <mesh key={i} position={[x, 1.245, -0.5 + (i % 2) * 0.15]} rotation={[0, 0, (i % 2 ? -1 : 1) * 0.025]}>
-        <boxGeometry args={[0.38, 0.008, 0.018]} />
-        <meshStandardMaterial color="#8a6742" roughness={1} />
+    {scratches.map(([x, z, length, angle], i) => (
+      <mesh key={"scratch-" + i} position={[x, 1.247, z]} rotation={[0, 0, angle]}>
+        <boxGeometry args={[length, 0.006, i % 3 === 0 ? 0.014 : 0.008]} />
+        <meshStandardMaterial color={i % 2 ? "#241a13" : "#766047"} roughness={1} />
+      </mesh>
+    ))}
+    {planks.flatMap((z, i) => [-1, 1].map((side) => (
+      <mesh key={"nail-" + i + "-" + side} position={[side * (1.12 - (i === 0 ? 0.04 : 0)), 1.249, z]}>
+        <cylinderGeometry args={[0.026, 0.026, 0.008, 8]} />
+        <meshStandardMaterial color="#211d18" metalness={0.55} roughness={0.82} />
+      </mesh>
+    )))}
+    {[-0.84, 0.82].map((x, i) => (
+      <mesh key={"wear-" + i} position={[x, 1.25, -0.39 + i * 0.36]} rotation={[0, 0, 0.025 * (i ? -1 : 1)]}>
+        <boxGeometry args={[0.42, 0.006, 0.03]} />
+        <meshStandardMaterial color="#806341" roughness={1} />
       </mesh>
     ))}
   </group>;
@@ -109,12 +128,15 @@ function Table() {
 function Gasometer({ lightRef, started }) {
   const flame = useRef();
   const glow = useRef();
+  const startedAt = useRef(null);
   useFrame((state) => {
+    if (started && startedAt.current === null) startedAt.current = state.clock.elapsedTime;
     const t = state.clock.elapsedTime;
-    const reveal = started ? MathUtils.smoothstep(t, 1.2, 5.2) : 0;
-    if (lightRef.current) lightRef.current.intensity = reveal * (3.6 + Math.sin(t * 8) * 0.16);
+    const sinceStart = startedAt.current === null ? 0 : t - startedAt.current;
+    const reveal = started ? MathUtils.smoothstep(sinceStart, 0, 4.8) : 0;
+    if (lightRef.current) lightRef.current.intensity = reveal * (34 + Math.sin(t * 8) * 0.7);
     if (flame.current) flame.current.scale.set(0.9 + Math.sin(t * 8) * 0.09, 0.9 + Math.sin(t * 11) * 0.12, 0.9);
-    if (glow.current) glow.current.material.emissiveIntensity = reveal * 3;
+    if (glow.current) glow.current.material.emissiveIntensity = reveal * 4;
   });
 
   return <group position={[0, 1.26, -1.15]}>
@@ -126,9 +148,9 @@ function Gasometer({ lightRef, started }) {
       <cylinderGeometry args={[0.19, 0.26, 0.52, 12, 1, true]} />
       <meshStandardMaterial color="#665437" metalness={0.7} roughness={0.32} side={2} />
     </mesh>
-    <mesh ref={glow} position={[0, 0.43, 0]} rotation={[Math.PI / 2, 0, 0]}>
+    <mesh ref={glow} position={[0, 0.43, 0]}>
       <cylinderGeometry args={[0.19, 0.22, 0.46, 12, 1, true]} />
-      <meshStandardMaterial color="#493b25" emissive="#ffad42" emissiveIntensity={0} transparent opacity={0.36} roughness={0.2} side={2} />
+      <meshStandardMaterial color="#493b25" emissive="#ffad42" emissiveIntensity={0} transparent opacity={0.34} roughness={0.2} side={2} />
     </mesh>
     <mesh position={[0, 0.71, 0]} castShadow>
       <cylinderGeometry args={[0.12, 0.21, 0.12, 12]} />
@@ -146,7 +168,7 @@ function Gasometer({ lightRef, started }) {
       <torusGeometry args={[0.24, 0.018, 6, 20, Math.PI]} />
       <meshStandardMaterial color="#806d49" metalness={0.8} roughness={0.3} />
     </mesh>
-    <pointLight ref={lightRef} position={[0, 0.58, 0]} color="#ffb85f" intensity={0} distance={9} decay={1.7} castShadow shadow-mapSize={[512, 512]} />
+    <pointLight ref={lightRef} position={[0, 0.58, 0]} color="#ffb85f" intensity={0} distance={17} decay={1.8} castShadow shadow-mapSize={[1024, 1024]} />
   </group>;
 }
 
@@ -168,16 +190,20 @@ function CaveDetails() {
 }
 
 function CameraMove({ started }) {
+  const startedAt = useRef(null);
   useFrame(({ camera, clock }, delta) => {
-    const elapsed = clock.elapsedTime;
-    const progress = started ? MathUtils.smoothstep(elapsed, 1.2, 5.2) : 0;
-    const idle = started ? MathUtils.smoothstep(elapsed, 5.2, 7) : 0;
-    const distance = MathUtils.lerp(8.5, 4.05, progress);
-    const drift = idle * 0.08;
-    camera.position.x = MathUtils.damp(camera.position.x, Math.sin(elapsed * 0.34) * drift, 2, delta);
-    camera.position.y = MathUtils.damp(camera.position.y, 2.15 + Math.sin(elapsed * 0.48) * drift * 0.5, 2, delta);
-    camera.position.z = MathUtils.damp(camera.position.z, distance + Math.sin(elapsed * 0.27) * drift, 2, delta);
-    camera.lookAt(Math.sin(elapsed * 0.3) * drift * 0.25, 1.42 + Math.sin(elapsed * 0.37) * drift * 0.2, -1.15);
+    if (started && startedAt.current === null) startedAt.current = clock.elapsedTime;
+    const elapsed = startedAt.current === null ? 0 : clock.elapsedTime - startedAt.current;
+    const progress = started ? MathUtils.smoothstep(elapsed, 0, 4.8) : 0;
+    const idle = started ? MathUtils.smoothstep(elapsed, 4.8, 6.4) : 0;
+    const drift = idle * 0.075;
+    const targetX = MathUtils.lerp(0, 2.55, progress) + Math.sin(elapsed * 0.34) * drift;
+    const targetY = MathUtils.lerp(2.15, 3.0, progress) + Math.sin(elapsed * 0.48) * drift * 0.4;
+    const targetZ = MathUtils.lerp(8.5, 1.35, progress) + Math.sin(elapsed * 0.27) * drift;
+    camera.position.x = MathUtils.damp(camera.position.x, targetX, 1.35, delta);
+    camera.position.y = MathUtils.damp(camera.position.y, targetY, 1.35, delta);
+    camera.position.z = MathUtils.damp(camera.position.z, targetZ, 1.35, delta);
+    camera.lookAt(Math.sin(elapsed * 0.3) * drift * 0.2, 1.12 + Math.sin(elapsed * 0.37) * drift * 0.12, -1.15);
   });
   return null;
 }
@@ -186,8 +212,8 @@ export function MineScene({ started }) {
   const lightRef = useRef();
   return <>
     <color attach="background" args={["#070604"]} />
-    <fog attach="fog" args={["#100d09", 8, 29]} />
-    <ambientLight intensity={0.025} />
+    <fog attach="fog" args={["#100d09", 7, 22]} />
+    <ambientLight intensity={0.045} />
     <TunnelLining />
     <TunnelSupports />
     <Floor />
