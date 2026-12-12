@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { LatheGeometry, Vector2 } from "three";
+import { LatheGeometry, Float32BufferAttribute, Vector2 } from "three";
 import { Part, Ring, Turn, halfPi } from "./Parts";
 
 // The forged cheeks taper from the eye to a point and a narrow chisel.
@@ -28,9 +28,16 @@ export function Pickaxe(){
     const profile=[[0,-.856],[.046,-.856],[.053,-.848],[.057,-.77],[.064,-.682],[.049,-.54],[.043,-.27],[.042,.17],[.046,.6],[.05,.73],[.055,.802],[.053,.844],[.044,.854],[0,.855]];
     const geo=new LatheGeometry(profile.map(p=>new Vector2(...p)),64);
     const {position,uv}=geo.attributes;
+    const colors=[];
     for(let i=0;i<uv.count;i++){
+      const x=position.getY(i);
+      const grip=Math.exp(-(((x-.61)/.21)**2));
+      const socket=Math.exp(-(((x+.64)/.16)**2));
+      const shade=1-.78*grip-.88*socket;
+      colors.push(shade,shade,shade);
       uv.setXY(i,.45+position.getY(i)*.47,.35+uv.getX(i)*.23);
     }
+    geo.setAttribute("color",new Float32BufferAttribute(colors,3));
     return geo;
   },[]);
   const head=useMemo(headGeometry,[]);

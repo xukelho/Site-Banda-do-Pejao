@@ -57,7 +57,7 @@ export function Helmet(){
         <Rivet finish="gold" r={.024} position={[0,.022,0]}/>
         <mesh position={[0,.07,0]} scale={[.08,.009,.08]}>
           <sphereGeometry args={[1,48,20]}/>
-          <meshPhysicalMaterial color="#fff4cb" transparent opacity={.32} roughness={.12} clearcoat={1}/>
+          <meshPhysicalMaterial color="#c6aa81" transparent opacity={.34} roughness={.31} clearcoat={.57}/>
         </mesh>
       </group>
     </group>

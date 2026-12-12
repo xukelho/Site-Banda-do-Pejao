@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { useLoader, useThree } from "@react-three/fiber";
-import { CanvasTexture, CatmullRomCurve3, DoubleSide, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from "three";
+import { CatmullRomCurve3, DoubleSide, MeshStandardMaterial, PMREMGenerator, MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { weather } from "./Weathering";
+import enamel from "./enamel.webp";
+import soot from "./soot.webp";
 import iron from "./iron.webp";
 import wood from "../mine/oak.webp";
 import woodNormal from "../mine/oak-normal.webp";
@@ -16,29 +19,42 @@ export const sides = [-1,1];
 
 export function Workshop({children,studio=false}) {
   const {scene,gl} = useThree();
-  const maps = useLoader(TextureLoader,[iron,wood,woodNormal,coal,coalNormal]);
+  const maps = useLoader(TextureLoader,[iron,wood,woodNormal,coal,coalNormal,enamel,soot]);
   const finishes = useMemo(()=>{
-    const [metal,oak,grain,rock,fractures] = maps;
+    const [metal,oak,grain,rock,fractures,paint,mask] = maps;
     for (const map of maps) {
       map.wrapS = map.wrapT = RepeatWrapping;
       map.anisotropy = 4;
     }
-    for (const map of [metal,oak,rock]) map.colorSpace = SRGBColorSpace;
-    // Use the surface variations in the metal to expose dark chips in the paint.
-    const paint = alloyPaint(metal);
+    mask.wrapS = mask.wrapT = MirroredRepeatWrapping;
+    for (const map of [metal,oak,rock,paint]) map.colorSpace = SRGBColorSpace;
     const alloy = (color,metalness,roughness) => new MeshStandardMaterial({
       color,metalness,roughness,map:metal,bumpMap:metal,bumpScale:.0018,side:DoubleSide
     });
     const timber = (color,scale) => new MeshStandardMaterial({
       color,map:oak,normalMap:grain,normalScale:new Vector2(scale,scale),roughness:.7,side:DoubleSide
     });
+    const rust = {amount:1.04,oxide:0xaf5627,scale:1.17};
+    const patina = {amount:.94,oxide:0x507360,offset:.12};
+    const dust = {amount:.93,oxide:0x271f17,scale:1.48};
+    const wood = timber(0xe4cfb6,.59);
+    const handle = timber(0xffcd93,.29);
+    wood.vertexColors = handle.vertexColors = true;
     return {
-      wood: timber(0xffefd7,.48), handle: timber(0xffd69a,.24),
-      iron: alloy(0x736459,.72,.56), steel: alloy(0xceccd0,.76,.39),
-      brass: alloy(0xffb459,.8,.39), gold: alloy(0xffd181,.86,.27),
-      enamel: new MeshStandardMaterial({map:paint,bumpMap:metal,bumpScale:.001,metalness:.24,roughness:.48,side:DoubleSide}), black: alloy(0x383432,.25,.58),
-      leather: alloy(0x743c21,.08,.72),
-      coal:new MeshStandardMaterial({map:rock,normalMap:fractures,normalScale:new Vector2(.76,.76),roughness:.39,color:0x898990})
+      wood: weather(wood,mask,dust),
+      handle: weather(handle,mask,{...dust,offset:.37}),
+      iron: weather(alloy(0x736459,.72,.56),mask,rust),
+      steel: weather(alloy(0xceccd0,.76,.39),mask,rust),
+      brass: weather(alloy(0xffb459,.8,.39),mask,patina),
+      gold: weather(alloy(0xffd181,.86,.27),mask,{...patina,amount:.73}),
+      enamel: weather(new MeshStandardMaterial({
+        map:paint,bumpMap:paint,bumpScale:.0018,metalness:.19,roughness:.5,side:DoubleSide
+      }),mask,{...dust,amount:.54}),
+      black: weather(alloy(0x443f3a,.25,.58),mask,dust),
+      leather: weather(alloy(0x743c21,.08,.72),mask,dust),
+      coal: weather(new MeshStandardMaterial({
+        map:rock,normalMap:fractures,normalScale:new Vector2(.76,.76),roughness:.42,color:0x898990
+      }),mask,{amount:.81,oxide:0x93724f,scale:1.28})
     };
   },[maps]);
   useEffect(()=>{
@@ -55,7 +71,6 @@ export function Workshop({children,studio=false}) {
       scene.environment = original;
       scene.environmentIntensity = strength;
       env.dispose();
-      finishes.enamel.map.dispose();
       Object.values(finishes).forEach(m=>m.dispose());
     };
   },[gl,scene,studio,finishes]);
@@ -84,31 +99,4 @@ export function Rod({points,r,...props}) {
 }
 export function Rivet({r=.012,finish="brass",...props}){
   return <Part finish={finish} scale={[r,r*.53,r]} {...props}><sphereGeometry args={[1,20,10]}/></Part>;
-}
-
-function alloyPaint(texture){
-  const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=1024;
-  const c=canvas.getContext("2d");
-  c.drawImage(texture.image,0,0);
-  const image=c.getImageData(0,0,1024,1024);
-  const a=image.data;
-  for(let i=0;i<a.length;i+=4){
-    const value=a[i+1];
-    if(value<88 || value>174){
-      const base=value<88 ? .45 : .66;
-      a[i]*=base;
-      a[i+1]*=base;
-      a[i+2]*=base;
-    } else {
-      a[i]*=1.35;
-      a[i+1]*=.86;
-      a[i+2]*=.22;
-    }
-  }
-  c.putImageData(image,0,0);
-  const paint=new CanvasTexture(canvas);
-  paint.colorSpace=SRGBColorSpace;
-  paint.anisotropy=4;
-  return paint;
 }

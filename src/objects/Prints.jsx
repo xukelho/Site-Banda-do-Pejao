@@ -1,8 +1,12 @@
 import { useMemo, useEffect } from "react";
 import { CanvasTexture, DoubleSide, PlaneGeometry, SRGBColorSpace } from "three";
+import { useLoader } from "@react-three/fiber";
+import { TextureLoader } from "three";
+import soot from "./soot.webp";
 import { Ring, Turn, Rivet, halfPi } from "./Parts";
 
 function usePrint(draw,w,h){
+  const grime=useLoader(TextureLoader,soot);
   const map=useMemo(()=>{
     const canvas=document.createElement("canvas");
     canvas.width=w; canvas.height=h;
@@ -27,14 +31,59 @@ function usePrint(draw,w,h){
     for(let i=0;i<48000;i++) c.fillRect(rand()*w,rand()*h,rand()*2,rand()*2);
     c.strokeStyle=c.fillStyle="#32261b";
     c.textAlign="center";
+    c.save();
     draw(c,rand);
+    c.restore();
+    agePaper(c,rand,w,h,grime.image);
     const texture=new CanvasTexture(canvas);
     texture.colorSpace=SRGBColorSpace;
     texture.anisotropy=8;
     return texture;
-  },[draw,w,h]);
+  },[draw,w,h,grime]);
   useEffect(()=>()=>map.dispose(),[map]);
   return map;
+}
+
+function agePaper(c,random,w,h,grime){
+  const circular=w===h;
+  c.globalCompositeOperation="multiply";
+  // A damp tide mark and foxing under the bezel and at the page margins.
+  for(let i=0;i<1300;i++){
+    const angle=random()*Math.PI*2;
+    const r=510-random()**3*176;
+    const x=circular ? 512+r*Math.sin(angle) : random()*w;
+    const y=circular ? 512+r*Math.cos(angle) : random()*h;
+    const radius=1+random()**6*32;
+    const ink=c.createRadialGradient(x,y,0,x,y,radius);
+    ink.addColorStop(0,"#71301130");
+    ink.addColorStop(.8,"#96440948");
+    ink.addColorStop(1,"#a8400200");
+    c.fillStyle=ink;
+    c.fillRect(x-radius,y-radius,2*radius,2*radius);
+  }
+  if(!circular){
+    for(const y of [491,971]){
+      const fold=c.createLinearGradient(0,y-18,0,y+18);
+      fold.addColorStop(0,"#67321100");
+      fold.addColorStop(.43,"#65351865");
+      fold.addColorStop(.5,"#4827158a");
+      fold.addColorStop(.54,"#64320f00");
+      c.fillStyle=fold;
+      c.fillRect(0,y-18,w,36);
+    }
+    for(let i=0;i<4;i++){
+      c.rotate(Math.PI/2);
+      c.translate(0,-(i%2?h:w));
+      const edge=c.createLinearGradient(0,0,0,83);
+      edge.addColorStop(0,"#441f0bc9");
+      edge.addColorStop(.29,"#6e391c67");
+      edge.addColorStop(1,"#65240500");
+      c.fillStyle=edge;
+      c.fillRect(0,0,i%2?w:h,84);
+    }
+  }
+  c.globalAlpha=circular ? .37 : .32;
+  c.drawImage(grime,0,0,w,h);
 }
 
 function dial(c){
@@ -88,7 +137,7 @@ export function Compass(){
     <Rivet position={[0,.039,0]} finish="gold" r={.013}/>
     <Rivet position={[0,.046,0]} finish="black" r={.005}/>
     <mesh position={[0,.052,0]} scale={[.124,.002,.124]}>
-      <sphereGeometry args={[1,64,16]}/><meshPhysicalMaterial transparent opacity={.13} roughness={.13} clearcoat={1}/>
+      <sphereGeometry args={[1,64,16]}/><meshPhysicalMaterial transparent opacity={.17} roughness={.31} clearcoat={.66} color="#c6a674"/>
     </mesh>
   </group>;
 }
@@ -137,7 +186,11 @@ function Page({index,map}){
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i);
       const curl=(index===2 ? .023 : 0)*Math.pow(Math.max(0,(x+z-.43)/.2),2);
-      p.setY(i,.0008*Math.sin(x*40+index)+.0007*Math.cos(z*16)+curl+.0013*(x/.263)**8);
+      const fold=.0022*Math.exp(-((Math.abs(z)-.124)**2)/.000091);
+      const fray=Math.sin(i*31.61+index*4)*Math.cos(i*13.9);
+      if(Math.abs(x)>.262) p.setX(i,x+fray*.004);
+      if(Math.abs(z)>.372) p.setZ(i,z+fray*.0027);
+      p.setY(i,fold+.0008*Math.sin(x*40+index)+.0007*Math.cos(z*16)+curl+.0013*(x/.263)**8);
     }
     geo.computeVertexNormals();
     return geo;
