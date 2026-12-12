@@ -9,7 +9,8 @@ const noise = new ImprovedNoise();
 const sample = (x, y, z) => noise.noise(x + 24, y + 71, z + 42);
 const clamp = x => MathUtils.clamp(x, 0, 1);
 const sides = [-1, 1];
-const frames = [8.8, 6.35, 3.9, 1.4, -1.05, -3.4, -5.95, -8.45, -11, -13.6, -16, -18.4, -21, -23.5];
+export const supportDepth = .34;
+export const frames = [8.8, 6.35, 3.9, 1.4, -1.05, -3.4, -5.95, -8.45, -11, -13.6, -16, -18.4, -21, -23.5];
 export const fixtures = [[-1, 3.9], [1, -3.4], [-1, -11], [1, -18.4]];
 
 function grid(width, depth, point, inward = false) {
@@ -130,7 +131,7 @@ function supports(random) {
       const foot = 2.58+random()*.1;
       const head = 2.27+random()*.06;
       const x = sign*head;
-      beam([sign*foot,-.09,z],[x,top+.04,z],.33,.34);
+      beam([sign*foot,-.09,z],[x,top+.04,z],.33,supportDepth);
       // Knee braces and iron dogs at the joints.
       beam([sign*2.35,top-.86,z],[sign*1.48,top,z],.22,.26,.88);
       iron.push(bar(x,top+.04,z+.178,.105,.39,.025));

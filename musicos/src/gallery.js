@@ -1,22 +1,15 @@
-export const supportSpacing = 1.8;
-export const supportDepth = 0.14;
-export const supportZ = index => 7 - index * supportSpacing;
+import { frames } from "../../src/mine/geometry.js";
 
-// The fifth support is just before the table. Read each bay from
-// the entrance towards the back of the tunnel, top row first.
 export const frameWidth = 0.68;
 export const frameHeight = 0.86;
-const columns = 2;
-const rows = 1;
-const gap = 0.1;
-const inset = (supportSpacing - columns * frameWidth - (columns - 1) * gap) / 2;
+const gap = 0.18;
 
 export function framePosition(index) {
-  const bay = Math.floor(index / (columns * rows));
-  const column = index % columns;
-  const row = Math.floor(index / columns) % rows;
-  const z = supportZ(4 + bay) - inset - frameWidth / 2 - column * (frameWidth + gap);
-  return [3.03, 1.51 - row * (frameHeight + gap), z];
+  // Centre each pair in the actual span, starting beside the table.
+  const bay = 4 + Math.floor(index / 2);
+  const centre = (frames[bay] + frames[bay + 1]) / 2;
+  const offset = (index % 2 === 0 ? 1 : -1) * (frameWidth + gap) / 2;
+  return [2.12, 1.52, centre + offset];
 }
 
 // Provisional instrument order. One illustration per section.

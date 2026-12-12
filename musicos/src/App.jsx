@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { MineScene } from "./MineSceneV3.jsx";
+import { MineScene } from "../../src/MineSceneV3.jsx";
 import { Navigation } from "./Navigation.jsx";
-import { TableProps } from "./TableProps.jsx";
+import { Gallery } from "../../src/mine/Gallery.jsx";
+import { PortraitWall } from "./PortraitWall.jsx";
+import { gallery } from "./gallery.js";
 
 function LoadingScreen({ progress }) {
   return (
@@ -49,10 +51,10 @@ export default function App() {
         dpr={[1, 1.5]}
         camera={{ position: [0, 2.15, 8.5], fov: 48, near: 0.1, far: 60 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
-        onCreated={() => setSceneReady(true)}
       >
-        <MineScene started={started} selected={selected} onSelect={setSelected} />
-        <TableProps />
+        <Gallery onReady={setSceneReady} />
+        <MineScene started={started} focusPoint={gallery[selected]?.position} />
+        <PortraitWall selected={selected} onSelect={setSelected} />
       </Canvas>
 
       <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />

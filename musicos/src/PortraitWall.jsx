@@ -44,6 +44,12 @@ function Portrait({ entry, index, sheet, onSelect }) {
       onPointerOver={e => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
       onPointerOut={() => { document.body.style.cursor = ""; }}
     >
+      {[-.24, .24].map(offset => (
+        <mesh key={offset} position={[offset, 1.18, .025]}>
+          <cylinderGeometry args={[.006, .006, 1.52, 6]} />
+          <meshStandardMaterial color="#554638" metalness={.5} />
+        </mesh>
+      ))}
       <mesh position={[0, 0, .032]}>
         <boxGeometry args={[frameWidth, frameHeight, .064]} />
         <meshStandardMaterial color="#58301a" />
@@ -74,11 +80,11 @@ export function PortraitWall({ selected, onSelect }) {
   useFrame((_, delta) => {
     const blend = 1 - Math.exp(-4 * delta);
     const lamp = light.current;
-    lamp.intensity += ((selected === null ? 0 : 7) - lamp.intensity) * blend;
+    lamp.intensity += ((selected === null ? 0 : 2.4) - lamp.intensity) * blend;
     lamp.position.z += (gallery[selected ?? 0].position[2] - lamp.position.z) * blend;
   });
   return <>
-    <pointLight ref={light} position={[1.56, 2.15, -.71]} color="#fff0d9" distance={5} intensity={0} />
+    <pointLight ref={light} position={[1, 2.05, gallery[0].position[2]]} color="#fff0d9" distance={5} intensity={0} />
     {gallery.map((entry, index) => (
       <Portrait key={entry.name} {...{entry, index, sheet, onSelect}} />
     ))}

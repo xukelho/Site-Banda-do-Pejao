@@ -34,6 +34,6 @@ Os modelos de `src/objects/` são os mesmos usados na abertura. A composição e
 
 ## Pré-visualização dos músicos
 
-[Abrir a galeria no GitHub Pages](https://xukelho.github.io/Site-Banda-do-Pejao/musicos/) ou visitar `/musicos/` em desenvolvimento. Esta pré-visualização mantém a cena da versão inicial e usa ilustrações provisórias. A entrada principal continua a usar a mina e os objetos mais recentes.
+[Abrir a galeria no GitHub Pages](https://xukelho.github.io/Site-Banda-do-Pejao/musicos/) ou visitar `/musicos/` em desenvolvimento. Esta pré-visualização partilha a cena da página principal e usa ilustrações provisórias. A entrada principal continua a usar a mina e os objetos mais recentes.
 
 [Site atual da banda e distribuição dos quadros](docs/site-atual.md)
