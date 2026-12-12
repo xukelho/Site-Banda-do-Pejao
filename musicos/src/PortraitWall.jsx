@@ -26,6 +26,9 @@ function portraitTexture(sheet, entry) {
   ctx.fillRect(166, 593, 110, 2);
   ctx.fillRect(324, 593, 110, 2);
   ctx.fillText("✦", 300, 609);
+  ctx.font = "26px Georgia, serif";
+  const count = entry.musicians.length;
+  ctx.fillText(count === 1 ? "1 músico" : count + " músicos", 300, 718);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;

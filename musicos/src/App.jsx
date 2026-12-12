@@ -44,20 +44,22 @@ export default function App() {
   }, [sceneReady]);
 
   return (
-    <main className="experience">
-      <Canvas
-        className="mine-canvas"
-        shadows
-        dpr={[1, 1.5]}
-        camera={{ position: [0, 2.15, 8.5], fov: 48, near: 0.1, far: 60 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-      >
-        <Gallery onReady={setSceneReady} />
-        <MineScene started={started} focusPoint={gallery[selected]?.position} />
-        <PortraitWall selected={selected} onSelect={setSelected} />
-      </Canvas>
+    <main className={selected === null ? "experience" : "experience touring"}>
+      <div className="scene">
+        <Canvas
+          className="mine-canvas"
+          shadows
+          dpr={[1, 1.5]}
+          camera={{ position: [0, 2.15, 8.5], fov: 48, near: 0.1, far: 60 }}
+          gl={{ antialias: true, powerPreference: "high-performance" }}
+        >
+          <Gallery onReady={setSceneReady} />
+          <MineScene started={started} focusPoint={gallery[selected]?.position} />
+          <PortraitWall selected={selected} onSelect={setSelected} />
+        </Canvas>
 
-      <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
+        <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
+      </div>
 
       {!started ? (
         <LoadingScreen progress={progress} />
