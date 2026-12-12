@@ -1,7 +1,9 @@
+import { Gallery } from "./mine/Gallery.jsx";
+import { MinePreview } from "./mine/MinePreview.jsx";
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { MineScene } from "./MineSceneV3.jsx";
-import { LampCornerPlacement, TableProps } from "./TableProps.jsx";
+import { TableProps } from "./TableProps.jsx";
 
 function LoadingScreen({ progress }) {
   return (
@@ -18,6 +20,10 @@ function LoadingScreen({ progress }) {
 }
 
 export default function App() {
+  return new URLSearchParams(location.search).has("mina") ? <MinePreview /> : <Opening />;
+}
+
+function Opening() {
   const [sceneReady, setSceneReady] = useState(false);
   const [progress, setProgress] = useState(0);
   const [started, setStarted] = useState(false);
@@ -47,11 +53,10 @@ export default function App() {
         dpr={[1, 1.5]}
         camera={{ position: [0, 2.15, 8.5], fov: 48, near: 0.1, far: 60 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
-        onCreated={() => setSceneReady(true)}
       >
         <MineScene started={started} />
         <TableProps />
-        <LampCornerPlacement />
+        <Gallery onReady={setSceneReady} />
       </Canvas>
 
       <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />

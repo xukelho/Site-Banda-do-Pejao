@@ -1,54 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, MathUtils, Vector3 } from "three";
-
-function TunnelShell() {
-  const geometry = useMemo(() => {
-    const vertices = [], indices = [], across = 36, length = 44;
-    for (let zi = 0; zi <= length; zi++) {
-      const z = 8 - zi * 0.62;
-      for (let xi = 0; xi <= across; xi++) {
-        const u = (xi / across) * 2 - 1, wobble = 1 + Math.sin(zi * 2.13 + xi * 1.8) * 0.012;
-        vertices.push(u * 3.15 * wobble, (2.15 + 1.95 * (1 - Math.pow(Math.abs(u), 6))) * wobble, z);
-      }
-    }
-    for (let zi = 0; zi < length; zi++) for (let xi = 0; xi < across; xi++) {
-      const a = zi * (across + 1) + xi, b = a + across + 1;
-      indices.push(a, a + 1, b, a + 1, b + 1, b);
-    }
-    const mesh = new BufferGeometry();
-    mesh.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-    mesh.setIndex(indices); mesh.computeVertexNormals();
-    return mesh;
-  }, []);
-  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color="#332a20" roughness={1} side={2} /></mesh>;
-}
-
-function TunnelFrames() {
-  const frames = useMemo(() => Array.from({length: 15}, (_, frame) => {
-    const z = 7 - frame * 1.8, roof = x => 2.15 + 1.95 * (1 - Math.pow(Math.abs(x / 3.05), 6));
-    const beams = Array.from({length: 8}, (_, i) => {
-      const x0 = -3.05 + i * .7625, x1 = x0 + .7625, y0 = roof(x0), y1 = roof(x1);
-      return {x:(x0+x1)/2,y:(y0+y1)/2,length:Math.hypot(x1-x0,y1-y0)+.035,angle:Math.atan2(y1-y0,x1-x0)};
-    });
-    return {z,beams};
-  }),[]);
-  return <group>
-    {frames.map(({z,beams},n) => <group key={n}>
-      {[-3.05,3.05].map(x => <mesh key={x} position={[x,1.075,z]} castShadow><boxGeometry args={[.16,2.15,.14]} /><meshStandardMaterial color={n%2?"#493725":"#57412b"} roughness={.96} /></mesh>)}
-      {beams.map((b,i) => <mesh key={i} position={[b.x,b.y,z]} rotation={[0,0,b.angle]} castShadow><boxGeometry args={[b.length,.14,.14]} /><meshStandardMaterial color={n%2?"#493725":"#57412b"} roughness={.96} /></mesh>)}
-    </group>)}
-    {[-3.12,3.12].map(x => <mesh key={x} position={[x,1.075,-7]} receiveShadow><boxGeometry args={[.18,2.15,16]} /><meshStandardMaterial color="#29231b" roughness={1} /></mesh>)}
-  </group>;
-}
-
-function Floor() {
-  return <group>
-    <mesh position={[0,-.08,-6]} receiveShadow><boxGeometry args={[6.4,.2,34]} /><meshStandardMaterial color="#211d18" roughness={1} /></mesh>
-    {[-.68,.68].map(x => <mesh key={x} position={[x,.035,-6]}><boxGeometry args={[.055,.045,34]} /><meshStandardMaterial color="#514333" metalness={.55} roughness={.7} /></mesh>)}
-    {Array.from({length:13},(_,i) => <mesh key={i} position={[0,.03,6-i*2.25]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.055,.055,1.75,7]} /><meshStandardMaterial color="#493a29" roughness={.96} /></mesh>)}
-  </group>;
-}
+import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 
 function Table() {
   const planks=[-.52,-.17,.18,.53];
@@ -75,11 +27,11 @@ function MinerLamp({lightRef,started}) {
     if(started&&startedAt.current===null) startedAt.current=clock.elapsedTime;
     const t=clock.elapsedTime,elapsed=startedAt.current===null?0:t-startedAt.current;
     const reveal=started?MathUtils.smoothstep(elapsed,0,4.8):0;
-    if(lightRef.current) lightRef.current.intensity=reveal*(82+Math.sin(t*8)*1.4);
+    if(lightRef.current) lightRef.current.intensity=reveal*(32+Math.sin(t*8)*1.4);
     if(flame.current) flame.current.scale.set(.92+Math.sin(t*8)*.08,.92+Math.sin(t*11)*.1,.92);
     if(glow.current) glow.current.material.emissiveIntensity=reveal*5;
   });
-  return <group position={[0,1.26,-1.15]} rotation={[0,0,0]}>
+  return <group position={[-1.05,1.26,-1.66]} rotation={[0,0,0]}>
     <group scale={[.375,.375,.375]}>
       <mesh position={[0,.34,-.02]} castShadow receiveShadow><cylinderGeometry args={[.32,.34,.64,32]} /><meshStandardMaterial color="#65645c" metalness={.66} roughness={.76} /></mesh>
       <mesh position={[0,.08,-.02]}><torusGeometry args={[.32,.035,8,32]} /><meshStandardMaterial color="#77756b" metalness={.72} roughness={.6} /></mesh>
@@ -97,7 +49,7 @@ function MinerLamp({lightRef,started}) {
       <mesh position={[0,1.86,-.02]}><cylinderGeometry args={[.18,.16,.09,24]} /><meshStandardMaterial color="#51472f" metalness={.72} roughness={.62} /></mesh>
       <Tube points={spout} radius={.035} segments={24} material={<meshStandardMaterial color="#8d7949" metalness={.8} roughness={.56} />} />
     </group>
-    <pointLight ref={lightRef} position={[0,.44,.27]} color="#ffc46b" intensity={0} distance={18} decay={1.55} castShadow shadow-mapSize={[1024,1024]} />
+    <pointLight ref={lightRef} position={[0,.44,.27]} color="#ffc46b" intensity={0} distance={18} decay={1.55} castShadow shadow-autoUpdate={false} shadow-needsUpdate={true} shadow-normalBias={.012} shadow-mapSize={[512,512]} />
   </group>;
 }
 
@@ -108,10 +60,11 @@ function CameraMove({started}) {
     const elapsed=startedAt.current===null?0:clock.elapsedTime-startedAt.current;
     const progress=started?MathUtils.smoothstep(elapsed,0,4.8):0;
     const idle=started?MathUtils.smoothstep(elapsed,4.8,6.4):0,drift=idle*.06;
-    camera.position.x=MathUtils.damp(camera.position.x,MathUtils.lerp(0,1.8,progress)+Math.sin(elapsed*.34)*drift,1.35,delta);
-    camera.position.y=MathUtils.damp(camera.position.y,MathUtils.lerp(2.15,3.35,progress)+Math.sin(elapsed*.48)*drift*.4,1.35,delta);
-    camera.position.z=MathUtils.damp(camera.position.z,MathUtils.lerp(8.5,4.2,progress)+Math.sin(elapsed*.27)*drift,1.35,delta);
-    camera.lookAt(Math.sin(elapsed*.3)*drift*.2,1.12+Math.sin(elapsed*.37)*drift*.12,-1.15);
+    camera.position.x=MathUtils.damp(camera.position.x,MathUtils.lerp(0,1.36,progress)+Math.sin(elapsed*.34)*drift,1.35,delta);
+    camera.position.y=MathUtils.damp(camera.position.y,MathUtils.lerp(2.15,2.63,progress)+Math.sin(elapsed*.48)*drift*.4,1.35,delta);
+    camera.position.z=MathUtils.damp(camera.position.z,MathUtils.lerp(8.5,4.63,progress)+Math.sin(elapsed*.27)*drift,1.35,delta);
+    const offset = MathUtils.smoothstep(camera.aspect,.7,1.55)*progress;
+    camera.lookAt(-1.32*offset+Math.sin(elapsed*.3)*drift*.2,1.46+Math.sin(elapsed*.37)*drift*.12,-1.15);
   });
   return null;
 }
@@ -119,10 +72,7 @@ function CameraMove({started}) {
 export function MineScene({started}) {
   const lightRef=useRef();
   return <>
-    <color attach="background" args={["#070604"]} />
-    <fog attach="fog" args={["#100d09",7,22]} />
-    <ambientLight intensity={.045} />
-    <TunnelShell /><TunnelFrames /><Floor /><Table />
+    <Table />
     <MinerLamp lightRef={lightRef} started={started} />
     <CameraMove started={started} />
   </>;

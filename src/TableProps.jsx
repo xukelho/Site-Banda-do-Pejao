@@ -1,20 +1,3 @@
-import { useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-
-export function LampCornerPlacement() {
-  const { scene } = useThree();
-  const lamp = useRef(null);
-  useFrame(() => {
-    if (!lamp.current) {
-      scene.traverse((object) => {
-        if (object.isPointLight && object.parent) lamp.current = object.parent;
-      });
-    }
-    if (lamp.current) lamp.current.position.set(-1.05, 1.26, -1.66);
-  });
-  return null;
-}
-
 function Helmet() {
   return <group position={[0.98, 1.265, -1.62]} rotation={[0, -0.28, 0]}>
     <mesh position={[0, 0.045, 0]} castShadow receiveShadow>

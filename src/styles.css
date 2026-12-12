@@ -22,10 +22,14 @@ button, a { font: inherit; }
   opacity: .15; transition: opacity 3s ease;
 }
 .vignette-ready { opacity: .75; }
+.vignette-ready::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(40deg, rgba(0,0,0,.76) 10%, transparent 62%);
+}
 .loader {
   position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column;
   align-items: center; justify-content: center; padding: 2rem; text-align: center;
-  background: #030303; animation: loader-away 1.4s ease 2.55s forwards;
+  background: #030303;
 }
 .loader-mark {
   display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 2rem;
@@ -69,7 +73,6 @@ button, a { font: inherit; }
   font-family: "Playfair Display", Georgia, serif; font-size: .78rem; letter-spacing: .18em;
 }
 .corner-mark span { padding: 0 .35rem; color: #c58f4f; }
-@keyframes loader-away { 0%, 62% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes copy-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 640px) {
   .opening-copy { right: 1.5rem; bottom: 4rem; }
@@ -82,3 +85,13 @@ button, a { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.preview canvas { cursor: grab; touch-action: none; }
+.preview nav {
+  position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
+  display: flex; padding: 4px; background: #100e0cd9; border: 1px solid #dcb98750; border-radius: 2rem;
+}
+.preview button {
+  color: #efdeca; padding: .68rem clamp(.52rem,2vw,1.4rem); border: none; background: none;
+  font: 13px Georgia, serif; cursor: pointer; border-radius: 2rem;
+}
+.preview button[aria-pressed=true] { background: #d6af7c; color: #1b130b; }
