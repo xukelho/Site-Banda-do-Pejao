@@ -31,3 +31,9 @@ A abertura e o modo de inspeção partilham a geometria e a iluminação de `src
 Acrescentar `?modelos` ao endereço local para inspecionar cada um dos sete modelos ou o conjunto com luz de estúdio. Arrastar para rodar e usar a roda do rato ou o gesto de pinça para ajustar a distância. Selecionar de novo o modelo para repor a câmara.
 
 Os modelos de `src/objects/` são os mesmos usados na abertura. A composição em `TableProps.jsx` mantém a escala relativa. A partitura é ilustrativa, com título e notas criados para a cena. O carvão e a madeira usam os mapas da galeria. A textura de metal foi gerada para o projeto.
+
+## Pré-visualização dos músicos
+
+[Abrir a galeria no GitHub Pages](https://xukelho.github.io/Site-Banda-do-Pejao/musicos/) ou visitar `/musicos/` em desenvolvimento. Esta pré-visualização mantém a cena da versão inicial e usa ilustrações provisórias. A entrada principal continua a usar a mina e os objetos mais recentes.
+
+[Site atual da banda e distribuição dos quadros](docs/site-atual.md)
