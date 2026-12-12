@@ -3,7 +3,7 @@ import { MinePreview } from "./mine/MinePreview.jsx";
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { MineScene } from "./MineSceneV3.jsx";
-import { TableProps } from "./TableProps.jsx";
+import { ObjectPreview } from "./objects/ObjectPreview";
 
 function LoadingScreen({ progress }) {
   return (
@@ -20,6 +20,7 @@ function LoadingScreen({ progress }) {
 }
 
 export default function App() {
+  if (new URLSearchParams(location.search).has("modelos")) return <ObjectPreview/>;
   return new URLSearchParams(location.search).has("mina") ? <MinePreview /> : <Opening />;
 }
 
@@ -55,7 +56,6 @@ function Opening() {
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         <MineScene started={started} />
-        <TableProps />
         <Gallery onReady={setSceneReady} />
       </Canvas>
 
