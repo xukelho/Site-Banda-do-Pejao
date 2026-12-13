@@ -5,6 +5,6 @@ import "./styles.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <App initialWall={0} />
   </React.StrictMode>,
 );

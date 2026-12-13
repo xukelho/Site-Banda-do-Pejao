@@ -32,8 +32,8 @@ Acrescentar `?modelos` ao endereço local para inspecionar cada um dos sete mode
 
 Os modelos de `src/objects/` são os mesmos usados na abertura. A composição em `TableProps.jsx` mantém a escala relativa. A partitura é ilustrativa, com título e notas criados para a cena. O carvão e a madeira usam os mapas da galeria. A textura de metal foi gerada para o projeto.
 
-## Pré-visualização dos músicos
+## Músicos
 
-[Abrir a galeria no GitHub Pages](https://xukelho.github.io/Site-Banda-do-Pejao/musicos/) ou visitar `/musicos/` em desenvolvimento. Esta pré-visualização partilha a cena da página principal e apresenta um quadro por músico. As iniciais ocupam o lugar das fotografias em falta. A entrada principal continua a usar a mina e os objetos mais recentes.
+A [página inicial](https://xukelho.github.io/Site-Banda-do-Pejao/) abre a mina com a barra de navegação. Selecionar **Músicos** ou abrir [a galeria diretamente](https://xukelho.github.io/Site-Banda-do-Pejao/musicos/). As duas entradas partilham a mesma aplicação. Cada músico tem um quadro com as iniciais ou a fotografia e uma ficha individual.
 
 [Site atual da banda e distribuição dos quadros](docs/site-atual.md)

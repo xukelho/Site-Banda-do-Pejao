@@ -20,8 +20,8 @@ function LoadingScreen({ progress }) {
   );
 }
 
-export default function App() {
-  const [selected, setSelected] = useState(null);
+export default function App({ initialWall = null }) {
+  const [selected, setSelected] = useState(initialWall);
   const [profile, setProfile] = useState(null);
   const [hover, setHover] = useState(null);
   const [focus, setFocus] = useState(null);
