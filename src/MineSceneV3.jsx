@@ -27,10 +27,10 @@ function CameraMove({started, focusPoint}) {
       const [x, y, z] = focusPoint;
       const aspect = size.width / size.height;
       // Keep the lens above the helmet and aim at the face of the frame.
-      const distance = 1.05;
-      zoom = distance / Math.max(1.7, 1.03 / aspect, size.height < 500 ? 2.25 : 0);
-      destination.set(x - .1 - distance, 1.77, z + Math.min(.23, aspect * .15));
-      focus.set(x - .1, y - .045, z);
+      const distance = 1.45;
+      zoom = distance / Math.max(1.40, 2.27 / aspect);
+      destination.set(x - .057 - distance, y + .15, z);
+      focus.set(x - .057, y, z);
     }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const speed = !focusPoint && elapsed < 5 ? 1.35 : 4;

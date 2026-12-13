@@ -10,7 +10,7 @@ const sample = (x, y, z) => noise.noise(x + 24, y + 71, z + 42);
 const clamp = x => MathUtils.clamp(x, 0, 1);
 const sides = [-1, 1];
 export const supportDepth = .34;
-export const frames = [8.8, 6.35, 3.9, 1.4, -1.05, -3.4, -5.95, -8.45, -11, -13.6, -16, -18.4, -21, -23.5];
+export const frames = [8.8, 6.35, 3.9, 1.4, -1.05, -3.4, -5.95, -8.45, -11, -13.6, -16, -18.4, -21, -23.5, -25.8];
 export const fixtures = [[-1, 3.9], [1, -3.4], [-1, -11], [1, -18.4]];
 
 function grid(width, depth, point, inward = false) {

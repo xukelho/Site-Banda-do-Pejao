@@ -11,10 +11,23 @@ O endereço é a referência para a migração de conteúdos. O acesso ao domín
 | Início | Mesa e gasómetro | `src/MineSceneV3.jsx`, `src/TableProps.jsx` |
 | Músicos | Quadros na parede direita | `musicos/src/gallery.js`, `musicos/src/PortraitWall.jsx` |
 
-A formação fornecida inclui 76 músicos em 14 grupos. Os nomes estão em `musicos/src/roster.js`, pela ordem recebida dentro de cada grupo. Os três saxofones estão juntos no percurso. Cada quadro mostra a contagem do grupo. As gravuras são ilustrativas e os instrumentos da mesma família podem partilhar a mesma imagem.
+## Quadros individuais
 
-Para alterar os nomes, editar a lista do instrumento. Para acrescentar um grupo, incluir também a respetiva ilustração em `musicos/src/gallery.js` e verificar o espaço entre as escoras.
+Cada um dos 76 músicos tem um quadro. A distribuição segue a ordem dos 14 instrumentos e dos nomes em `musicos/src/roster.js`. Cada vão recebe até quatro colunas e duas filas. As molduras de 36 × 45 cm têm 10 cm de intervalo. A primeira grelha fica à direita da mesa. As posições das escoras vêm de `src/mine/geometry.js`.
 
-A grelha começa no vão à direita da mesa, entre a quinta e a sexta escora. A cena e a grelha partilham as posições das escoras em `src/mine/geometry.js`. Cada par de molduras de 68 × 86 cm fica centrado no respetivo vão, com 18 cm entre molduras. Executar `node --test` para verificar as folgas após alterações.
+Clicar num quadro abre a ficha. As setas da ficha percorrem os músicos. Ao fechar, a câmara fica na grelha da última pessoa consultada. Com a ficha fechada, a roda do rato e as setas esquerda e direita percorrem os vãos. A pesquisa aceita nomes e instrumentos com ou sem acentos.
 
-Na pré-visualização, a barra superior permite regressar à mesa ou visitar os músicos. Na galeria, clicar num quadro visível ou escolher o instrumento pelo nome. A pesquisa abrange toda a banda e aceita nomes sem acentos. Selecionar um resultado abre o quadro e destaca o nome. As setas esquerda e direita ou a roda do rato sobre a mina percorrem a parede. Escape volta ao início.
+## Fotografias e apresentações
+
+O quadro mostra as iniciais até existir uma fotografia. A ficha mostra o nome completo, o instrumento e uma apresentação breve baseada no naipe. Para personalizar uma ficha, colocar a fotografia em `musicos/src/assets/`, importá-la no início de `musicos/src/roster.js` e substituir apenas o nome correspondente por um objeto. Exemplo de formato para uma fotografia futura
+
+```js
+import retrato from "./assets/retrato.webp";
+
+// Na lista do instrumento, em vez da entrada de texto simples
+{ name: "Nome completo", photo: retrato, bio: "Texto de apresentação aprovado pelo músico." },
+```
+
+Os campos `photo` e `bio` são independentes e opcionais. Usar uma imagem com o rosto centrado para o recorte no quadro e na ficha. O Vite gere o caminho do ficheiro no GitHub Pages.
+
+Executar `node --test` após editar a formação para verificar a distribuição e as colisões com a mina.

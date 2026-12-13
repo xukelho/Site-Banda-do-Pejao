@@ -1,95 +1,134 @@
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
-import { CanvasTexture, ImageLoader, SRGBColorSpace } from "three";
-import { gallery, frameHeight, frameWidth } from "./gallery.js";
-import portraits from "./assets/musicos.png";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import { CanvasTexture, SRGBColorSpace } from "three";
+import { walls, frameHeight, frameWidth, frameDepth } from "./gallery.js";
 
-function portraitTexture(sheet, entry) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 600;
-  canvas.height = 780;
+function paintPortrait(canvas, member, photo) {
   const ctx = canvas.getContext("2d");
-  const [left, top, right, bottom] = entry.bounds;
-  ctx.fillStyle = "#ece0c6";
-  ctx.fillRect(0, 0, 600, 780);
-  ctx.strokeStyle = "#947345";
+  ctx.fillStyle = "#f4e5c7";
+  ctx.fillRect(0, 0, 352, 448);
+  ctx.strokeStyle = "#906737";
   ctx.lineWidth = 2;
-  ctx.strokeRect(21, 21, 558, 738);
-  ctx.globalCompositeOperation = "multiply";
-  ctx.drawImage(sheet, left, top, right - left, bottom - top, 38, 40, 524, 524);
-  ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "#432913";
+  ctx.strokeRect(10, 10, 332, 428);
   ctx.textAlign = "center";
-  ctx.font = "italic 54px Georgia, serif";
-  ctx.fillText(entry.name, 300, 667, 500);
-  ctx.fillStyle = "#937040";
-  ctx.fillRect(166, 593, 110, 2);
-  ctx.fillRect(324, 593, 110, 2);
-  ctx.fillText("✦", 300, 609);
-  ctx.font = "26px Georgia, serif";
-  const count = entry.musicians.length;
-  ctx.fillText(count === 1 ? "1 músico" : count + " músicos", 300, 718);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  if (photo) {
+    const scale = Math.max(300 / photo.width, 290 / photo.height);
+    const w = 300 / scale, h = 290 / scale;
+    ctx.drawImage(photo, (photo.width-w)/2, (photo.height-h)/2, w, h, 26, 26, 300, 290);
+  } else {
+    const gradient = ctx.createRadialGradient(165, 130, 12, 176, 171, 211);
+    gradient.addColorStop(0, "#435451");
+    gradient.addColorStop(1, "#101c1b");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(26, 26, 300, 290);
+    ctx.strokeStyle = "#d5b67e";
+    ctx.strokeRect(36, 36, 280, 270);
+    for (const radius of [108, 115]) {
+      ctx.beginPath();
+      ctx.arc(176, 171, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#e1bc7d";
+    ctx.font = "32px Georgia, serif";
+    ctx.fillText("✦", 176, 110);
+    ctx.fillText("✦", 176, 256);
+    ctx.font = "92px Georgia, serif";
+    ctx.fillStyle = "#ffe6b4";
+    ctx.fillText(member.initials, 176, 202, 180);
+  }
+  ctx.fillStyle = "#301e0c";
+  ctx.font = "bold 37px Georgia, serif";
+  ctx.fillText(member.shortName, 176, 366, 304);
+  ctx.fillStyle = "#674327";
+  ctx.font = "27px Georgia, serif";
+  ctx.fillText(member.instrument, 176, 408, 304);
 }
 
-function Portrait({ entry, index, sheet, onSelect }) {
-  const texture = useMemo(() => portraitTexture(sheet, entry), [sheet, entry]);
-  useEffect(() => () => texture.dispose(), [texture]);
+function Portrait({ member, highlighted, onOpen, onHover }) {
+  const [hovered, setHovered] = useState(false);
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 352;
+    canvas.height = 448;
+    paintPortrait(canvas, member);
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 4;
+    return map;
+  }, [member]);
+
+  useEffect(() => {
+    const photo = new Image();
+    if (member.photo) {
+      photo.onload = () => {
+        paintPortrait(texture.image, member, photo);
+        texture.needsUpdate = true;
+      };
+      photo.src = member.photo;
+    }
+    return () => {
+      photo.onload = null;
+      texture.dispose();
+    };
+  }, [member, texture]);
+
+  const active = hovered || highlighted;
   return (
-    <group position={entry.position} rotation={[0, -Math.PI / 2, 0]}
+    <group position={member.position} rotation={[0, -Math.PI / 2, 0]}
       onClick={event => {
         event.stopPropagation();
-        if (event.delta < 6) onSelect(index);
+        if (event.delta < 6) onOpen(member);
       }}
-      onPointerOver={e => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
-      onPointerOut={() => { document.body.style.cursor = ""; }}
+      onPointerOver={event => {
+        event.stopPropagation();
+        setHovered(true);
+        onHover(member);
+      }}
+      onPointerOut={() => { setHovered(false); onHover(null); }}
     >
-      {[-.24, .24].map(offset => (
-        <mesh key={offset} position={[offset, 1.18, .025]}>
-          <cylinderGeometry args={[.006, .006, 1.52, 6]} />
-          <meshStandardMaterial color="#554638" metalness={.5} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0, .032]}>
-        <boxGeometry args={[frameWidth, frameHeight, .064]} />
-        <meshStandardMaterial color="#58301a" />
+      <mesh position={[0, 0, frameDepth / 2]}>
+        <boxGeometry args={[frameWidth, frameHeight, frameDepth]} />
+        <meshStandardMaterial color="#482814" />
       </mesh>
-      <mesh position={[0, 0, .067]}>
-        <boxGeometry args={[frameWidth - .022, frameHeight - .022, .018]} />
-        <meshStandardMaterial color="#c59b57" metalness={.44} roughness={.48} />
+      <mesh position={[0, 0, frameDepth]}>
+        <boxGeometry args={[frameWidth - .014, frameHeight - .014, .012]} />
+        <meshStandardMaterial color="#c1995d" metalness={.3} emissive={active ? "#ffac40" : "#1c1005"} />
       </mesh>
-      <mesh position={[0, 0, .078]}>
-        <boxGeometry args={[frameWidth - .042, frameHeight - .042, .022]} />
-        <meshStandardMaterial color="#361d12" />
-      </mesh>
-      <mesh position={[0, 0, .09]}>
-        <boxGeometry args={[frameWidth - .085, frameHeight - .085, .018]} />
-        <meshStandardMaterial color="#d5aa62" metalness={.35} />
-      </mesh>
-      <mesh position={[0, 0, .1]}>
-        <planeGeometry args={[frameWidth - .11, frameHeight - .11]} />
-        <meshStandardMaterial map={texture} />
+      <mesh position={[0, 0, frameDepth + .007]}>
+        <planeGeometry args={[frameWidth - .034, frameHeight - .034]} />
+        <meshBasicMaterial map={texture} toneMapped={false} color={active ? "#ffffff" : "#f1dfca"} />
       </mesh>
     </group>
   );
 }
 
-export function PortraitWall({ selected, onSelect }) {
-  const sheet = useLoader(ImageLoader, portraits);
+function Wall({ wall, highlight, ...props }) {
+  // Two suspension wires per column, behind both rows.
+  return <>
+    {wall.members.slice(0, 4).map(({position: [x,,z]}) => [-.12,.12].map(offset => (
+      <mesh key={z + offset} position={[x, 2.26, z + offset]}>
+        <cylinderGeometry args={[.004, .004, 2.06, 5]} />
+        <meshStandardMaterial color="#554638" metalness={.5} />
+      </mesh>
+    )))}
+    {wall.members.map(member => (
+      <Portrait key={member.id} member={member} {...props} highlighted={highlight === member.id} />
+    ))}
+  </>;
+}
+
+export function PortraitWall({ selected, ...props }) {
   const light = useRef();
   useFrame((_, delta) => {
     const blend = 1 - Math.exp(-4 * delta);
     const lamp = light.current;
     lamp.intensity += ((selected === null ? 0 : 2.4) - lamp.intensity) * blend;
-    lamp.position.z += (gallery[selected ?? 0].position[2] - lamp.position.z) * blend;
+    lamp.position.z += (walls[selected ?? 0].position[2] - lamp.position.z) * blend;
   });
   return <>
-    <pointLight ref={light} position={[1, 2.05, gallery[0].position[2]]} color="#fff0d9" distance={5} intensity={0} />
-    {gallery.map((entry, index) => (
-      <Portrait key={entry.name} {...{entry, index, sheet, onSelect}} />
+    <pointLight ref={light} position={[1, 2.05, walls[0].position[2]]} color="#fff0d9" distance={5} intensity={0} />
+    {walls.map((wall, index) => (
+      <Wall key={index} wall={wall} {...props} />
     ))}
   </>;
 }

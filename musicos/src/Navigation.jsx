@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { findMusicians, gallery } from "./gallery.js";
+import { findMusicians, members, walls } from "./gallery.js";
 
 const number = value => String(value).padStart(2, "0");
 
@@ -9,47 +9,93 @@ function Arrow({ back = false }) {
   </svg>;
 }
 
-export function Navigation({ selected, onSelect }) {
+function Dialog({ children, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog ref={ref} aria-labelledby="dialog-title" onCancel={onClose}
+      onClick={event => { if (event.target === ref.current) onClose(); }}>
+      <div className="dialog-content">
+        <button className="close" aria-label="Fechar" onClick={onClose}>×</button>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function Profile({ member, onOpen, onClose }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <Dialog onClose={onClose}>
+      <article className="profile" aria-live="polite">
+        {member.photo && !failed
+          ? <img src={member.photo} alt={member.name} onError={() => setFailed(true)} />
+          : <div className="monogram" aria-hidden="true">{member.initials}</div>}
+        <small>{member.instrument}</small>
+        <h2 id="dialog-title">{member.name}</h2>
+        <p>{member.bio || `Integra o naipe de ${member.instrument.toLowerCase()} da Banda Filarmónica dos Mineiros do Pejão.`}</p>
+        <div className="steps">
+          <button aria-label="Músico anterior" disabled={!member.id} onClick={() => onOpen(members[member.id - 1])}><Arrow back /></button>
+          <small>{number(member.id + 1)} / {members.length}</small>
+          <button aria-label="Músico seguinte" disabled={member.id === members.length - 1} onClick={() => onOpen(members[member.id + 1])}><Arrow /></button>
+        </div>
+      </article>
+    </Dialog>
+  );
+}
+
+function Search({ onOpen, onClose }) {
   const [query, setQuery] = useState("");
-  const [highlight, setHighlight] = useState(null);
-  const match = useRef(null);
-  const entry = gallery[selected];
-  const results = query.trim() ? findMusicians(query) : null;
-  const count = results ? results.length : entry?.musicians.length;
-  const unit = results ? "resultado" : "músico";
+  const results = findMusicians(query);
+  return (
+    <Dialog onClose={onClose}>
+      <section className="lookup">
+        <h2 id="dialog-title">Músicos</h2>
+        <input type="search" autoFocus aria-label="Nome ou instrumento" placeholder="Nome ou instrumento"
+          value={query} onChange={event => setQuery(event.target.value)} />
+        <ul key={query}>
+          {results.map(member => (
+            <li key={member.id}>
+              <button onClick={() => onOpen(member)}>
+                {member.name}<small>{member.instrument}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {!results.length && <p role="status">Nenhum músico encontrado.</p>}
+      </section>
+    </Dialog>
+  );
+}
+
+export function Navigation({ selected, onSelect, profile, onOpen, onClose, active, onFocus }) {
+  const [search, setSearch] = useState(false);
+  const wall = walls[selected];
   const home = selected === null;
-  const last = gallery.length - 1;
+  const last = walls.length - 1;
   const wheelTime = useRef(0);
 
   useEffect(() => {
-    setQuery("");
-  }, [selected]);
-
-  useEffect(() => {
-    match.current?.scrollIntoView({ block: "nearest" });
-  }, [selected, highlight]);
-
-  useEffect(() => {
+    if (profile || search) return;
+    function move(next) {
+      if (next) onSelect(home ? 0 : Math.min(last, selected + 1));
+      else if (!home) onSelect(selected === 0 ? null : selected - 1);
+    }
     function keyDown(event) {
-      if (event.target.tagName === "INPUT") {
-        if (event.key === "Escape") {
-          setQuery("");
-          event.target.blur();
-        }
-        return;
-      }
-      if (event.altKey || event.metaKey || event.ctrlKey || event.target.tagName === "SELECT") return;
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
       if (event.key === "Escape") onSelect(null);
-      if (event.key === "ArrowRight") onSelect(home ? 0 : Math.min(last, selected + 1));
-      if (event.key === "ArrowLeft" && !home) onSelect(selected === 0 ? null : selected - 1);
+      if (event.key === "ArrowRight") move(true);
+      if (event.key === "ArrowLeft") move(false);
     }
     function wheel(event) {
-      if (event.target.closest(".tour")) return;
-      if (event.ctrlKey || Math.abs(event.deltaY) < 12 || event.target.tagName === "SELECT") return;
+      if (event.ctrlKey || Math.abs(event.deltaY) < 12) return;
       if (performance.now() - wheelTime.current < 650) return;
       wheelTime.current = performance.now();
-      if (event.deltaY > 0) onSelect(home ? 0 : Math.min(last, selected + 1));
-      else if (!home) onSelect(selected === 0 ? null : selected - 1);
+      move(event.deltaY > 0);
     }
     window.addEventListener("keydown", keyDown);
     window.addEventListener("wheel", wheel);
@@ -57,7 +103,7 @@ export function Navigation({ selected, onSelect }) {
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("wheel", wheel);
     };
-  }, [selected, home, last, onSelect]);
+  }, [selected, home, last, onSelect, profile, search]);
 
   return <>
     <nav className="topbar" aria-label="Navegação principal">
@@ -76,44 +122,30 @@ export function Navigation({ selected, onSelect }) {
         <button className="scroll-cue" onClick={() => onSelect(0)}>Explorar os músicos <Arrow /></button>
       </section>
     ) : (
-      <section className="tour" aria-label="Músicos por instrumento">
-        <div className="tour-controls">
-          <button aria-label="Quadro anterior" disabled={selected === 0} onClick={() => onSelect(selected - 1)}><Arrow back /></button>
-          <div className="tour-label" aria-live="polite">
-            <small>{entry.family} · {number(selected + 1)} / {number(gallery.length)}</small>
-            <h1>{entry.name} <span aria-hidden="true">⌄</span></h1>
-            <select aria-label="Escolher instrumento" value={selected} onChange={event => { onSelect(Number(event.target.value)); event.target.blur(); }}>
-              {gallery.map(({name}, index) => <option key={name} value={index}>{name}</option>)}
-            </select>
-          </div>
-          <button aria-label="Quadro seguinte" disabled={selected === last} onClick={() => onSelect(selected + 1)}><Arrow /></button>
+      <section className="tour" aria-label="Galeria de músicos">
+        <div className="keyboard-frames">
+          {wall.members.map(member => (
+            <button key={member.id} onFocus={() => onFocus(member)} onBlur={() => onFocus(null)}
+              onClick={() => onOpen(member)}>{member.name} · {member.instrument}</button>
+          ))}
         </div>
-        <label className="member-search">
+        <div className="steps">
+          <button aria-label="Grelha anterior" disabled={selected === 0} onClick={() => onSelect(selected - 1)}><Arrow back /></button>
+          <div className="tour-label" aria-live="polite">
+            <small>Músicos · {number(selected + 1)} / {number(walls.length)}</small>
+            <h1>{active?.wall === selected ? active.name : wall.title}</h1>
+          </div>
+          <button aria-label="Grelha seguinte" disabled={selected === last} onClick={() => onSelect(selected + 1)}><Arrow /></button>
+        </div>
+        <button className="search" onClick={() => setSearch(true)} aria-label="Pesquisar músicos">
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <circle cx="8" cy="8" r="6" /><path d="m12 12 6 6" />
           </svg>
-          <input type="search" aria-label="Pesquisar em toda a banda" placeholder="Pesquisar em toda a banda"
-            value={query} onChange={event => { setQuery(event.target.value); setHighlight(null); }} />
-        </label>
-        <p className="member-count" role="status">
-          {count === 0 ? "Nenhum músico encontrado" : count + " " + unit + (count === 1 ? "" : "s")}
-        </p>
-        <ul className="members" key={results ? "search" : entry.name} tabIndex={0} aria-label={results ? "Resultados da pesquisa" : entry.name}>
-          {results ? results.map(({name, index}) => (
-            <li key={name}>
-              <button onClick={() => {
-                setQuery("");
-                setHighlight(name);
-                onSelect(index);
-              }}>
-                {name}<small>{gallery[index].name}</small>
-              </button>
-            </li>
-          )) : entry.musicians.map(name => (
-            <li key={name} ref={name === highlight ? match : null} className={name === highlight ? "found" : ""}>{name}</li>
-          ))}
-        </ul>
+          Pesquisar
+        </button>
       </section>
     )}
+    {search && <Search onClose={() => setSearch(false)} onOpen={member => { setSearch(false); onOpen(member); }} />}
+    {profile && <Profile key={profile.id} member={profile} onOpen={onOpen} onClose={onClose} />}
   </>;
 }

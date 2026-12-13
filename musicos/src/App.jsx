@@ -4,7 +4,7 @@ import { MineScene } from "../../src/MineSceneV3.jsx";
 import { Navigation } from "./Navigation.jsx";
 import { Gallery } from "../../src/mine/Gallery.jsx";
 import { PortraitWall } from "./PortraitWall.jsx";
-import { gallery } from "./gallery.js";
+import { walls } from "./gallery.js";
 
 function LoadingScreen({ progress }) {
   return (
@@ -22,6 +22,16 @@ function LoadingScreen({ progress }) {
 
 export default function App() {
   const [selected, setSelected] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [hover, setHover] = useState(null);
+  const [focus, setFocus] = useState(null);
+
+  function openProfile(member) {
+    setSelected(member.wall);
+    setProfile(member);
+    setHover(null);
+  }
+
   const [sceneReady, setSceneReady] = useState(false);
   const [progress, setProgress] = useState(0);
   const [started, setStarted] = useState(false);
@@ -45,7 +55,7 @@ export default function App() {
 
   return (
     <main className={selected === null ? "experience" : "experience touring"}>
-      <div className="scene">
+      <div className="scene" style={{ cursor: hover ? "pointer" : "auto" }}>
         <Canvas
           className="mine-canvas"
           shadows
@@ -54,8 +64,9 @@ export default function App() {
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <Gallery onReady={setSceneReady} />
-          <MineScene started={started} focusPoint={gallery[selected]?.position} />
-          <PortraitWall selected={selected} onSelect={setSelected} />
+          <MineScene started={started} focusPoint={walls[selected]?.position} />
+          <PortraitWall selected={selected} onOpen={openProfile} onHover={setHover}
+            highlight={focus?.id ?? profile?.id} />
         </Canvas>
 
         <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
@@ -64,7 +75,9 @@ export default function App() {
       {!started ? (
         <LoadingScreen progress={progress} />
       ) : (
-        <Navigation selected={selected} onSelect={setSelected} />
+        <Navigation selected={selected} onSelect={setSelected} profile={profile}
+          onOpen={openProfile} onClose={() => setProfile(null)} onFocus={setFocus}
+          active={focus ?? hover} />
       )}
     </main>
   );

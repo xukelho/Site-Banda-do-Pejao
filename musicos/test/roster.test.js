@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findMusicians, gallery } from "../src/gallery.js";
+import { findMusicians, gallery, members, walls } from "../src/gallery.js";
 
-test("Os 76 músicos estão distribuídos pelos 14 quadros", () => {
+test("Os 76 músicos estão distribuídos pelos 14 instrumentos", () => {
   const counts = Object.fromEntries(gallery.map(entry => [entry.name, entry.musicians.length]));
   assert.deepEqual(counts, {
     Flauta: 7, Clarinete: 15, "Clarinete Baixo": 1, Oboé: 2, Fagote: 3,
     "Saxofone Alto": 6, "Saxofone Tenor": 4, "Saxofone Barítono": 1,
     Trompete: 10, Trompa: 5, Trombone: 7, Bombardino: 2, Tuba: 5, Percussão: 8,
   });
-  const names = gallery.flatMap(entry => entry.musicians);
+  const names = members.map(member => member.name);
+  assert.deepEqual(walls.flatMap(w => w.members), members);
   assert.equal(names.length, 76);
   assert.equal(new Set(names).size, 76);
 });

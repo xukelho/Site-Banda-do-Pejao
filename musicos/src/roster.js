@@ -1,4 +1,4 @@
-// The order of the sections follows the gallery. Preserve the order within each section.
+// Entries accept a name or { name, photo, bio }. See docs/site-atual.md.
 export const roster = {
   Flauta: [
     "Tiago Marques Ferreira Santos",
