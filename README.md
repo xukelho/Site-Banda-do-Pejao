@@ -2,6 +2,29 @@
 
 Experiência one page em React, Vite e React Three Fiber. A cena inicial é construída com geometria procedural: galeria mineira, carris, mesa de madeira e gasómetro.
 
+## Atualizar os músicos
+
+A pasta [`musicos/`](musicos/) contém uma subpasta por pessoa. O nome da pasta serve para encontrar a ficha. A página lê o nome e o instrumento do ficheiro JSON.
+
+1. Criar uma pasta, por exemplo `musicos/Alfredo/`.
+2. Copiar [`apresentacao exemplo.json`](musicos/apresentacao%20exemplo.json) para essa pasta e editar os dados. Pode chamar-se `apresentacao.json`.
+3. Colocar uma fotografia na mesma pasta. São aceites JPG, JPEG, PNG, WebP, AVIF e GIF. Sem fotografia, o quadro mostra as iniciais.
+4. Guardar as alterações. Em desenvolvimento, recarregar a página. No GitHub, enviar a alteração para `main` e aguardar pela publicação automática do Pages.
+
+```json
+{
+  "Nome": "Alfredo",
+  "Instrumento": "Saxofone",
+  "Apresentacao": "Olá, sou o Alfredo."
+}
+```
+
+`Nome` e `Instrumento` são obrigatórios. A apresentação é opcional. O campo numérico `Ordem` nas fichas existentes preserva a sequência da banda. Sem esse campo, os novos músicos aparecem por ordem alfabética no fim do respetivo naipe. Um instrumento novo cria um novo naipe.
+
+Para retirar um músico, apagar a respetiva subpasta. Para mudar o instrumento ou a apresentação, basta editar a ficha. Não é preciso alterar código ou atualizar uma lista à mão.
+
+O site é público. Incluir apenas textos e fotografias autorizados para publicação.
+
 ## Desenvolvimento local
 
 ```sh

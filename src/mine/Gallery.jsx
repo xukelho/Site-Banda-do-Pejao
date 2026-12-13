@@ -52,7 +52,7 @@ function WorkLight({side,z,halo,index}) {
   </group>;
 }
 
-export function Gallery({onReady}) {
+export function Gallery({onReady, frames}) {
   const textures = useLoader(TextureLoader,[coal,coalNormal,gravel,gravelNormal,oak,oakNormal]);
   const [stone,ground,timber] = useMemo(()=>[0,2,4].map(i=>{
     const map=textures[i], normalMap=textures[i+1];
@@ -63,7 +63,7 @@ export function Gallery({onReady}) {
     }
     return {map,normalMap,vertexColors:true};
   }),[textures]);
-  const geometry = useMemo(buildMine,[]);
+  const geometry = useMemo(() => buildMine(frames), [frames]);
   const halo = useMemo(haloTexture,[]);
   useEffect(()=>{
     onReady?.(true);

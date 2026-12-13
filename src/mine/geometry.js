@@ -13,11 +13,11 @@ export const supportDepth = .34;
 export const frames = [8.8, 6.35, 3.9, 1.4, -1.05, -3.4, -5.95, -8.45, -11, -13.6, -16, -18.4, -21, -23.5, -25.8];
 export const fixtures = [[-1, 3.9], [1, -3.4], [-1, -11], [1, -18.4]];
 
-function grid(width, depth, point, inward = false) {
+function grid(width, depth, length, point, inward = false) {
   const pos = [], uv = [], colors = [], indices = [];
   for (let j = 0; j <= depth; j++) {
     for (let i = 0; i <= width; i++) {
-      const [x,y,z,u,v,shade] = point(i / width, 10 - 36 * j / depth);
+      const [x,y,z,u,v,shade] = point(i / width, 10 - length * j / depth);
       pos.push(x,y,z);
       uv.push(u,v);
       colors.push(shade,shade,shade);
@@ -36,14 +36,14 @@ function grid(width, depth, point, inward = false) {
   return geo;
 }
 
-function excavation() {
+function excavation(frames, length) {
   // Continuous section from one footwall over the crown to the opposite floor.
   const profile = new CatmullRomCurve3([
     [-3.05,-.4],[-2.93,1.5],[-2.75,3.18],[-2.35,3.63],
     [-.4,3.84],[1.9,3.76],[2.65,3.46],[2.88,1.9],[3.1,-.4]
   ].map(([x,y])=>new Vector3(x,y,0)));
   const section = profile.getSpacedPoints(168);
-  return grid(168, 396, (t,z) => {
+  return grid(168, Math.round(length * 11), length, (t,z) => {
     const {x,y} = section[Math.round(168*t)];
     const s = 14*t;
     const seam = s + .18*z + .2*sample(s,.2*z,2);
@@ -62,9 +62,9 @@ function groundLevel(x,z) {
     + bank**2*(.49 + .5*sample(x*1.6,z,3));
 }
 
-function floor(contacts) {
-  const width = 112, depth = 460;
-  const geo = grid(width, depth, (t,z) => {
+function floor(contacts, length) {
+  const width = 112, depth = Math.round(length * 460 / 36);
+  const geo = grid(width, depth, length, (t,z) => {
     const x = t*7-3.5;
     const side = clamp((3-Math.abs(x))/.95);
     const ties = Math.min(1,Math.abs(z/.83 - Math.round(z/.83))*4);
@@ -76,8 +76,8 @@ function floor(contacts) {
   const {color,position} = geo.attributes;
   for (const [x,z,r] of contacts) {
     const radius = r*1.7+.05;
-    const minRow = Math.max(0, Math.floor((10-z-radius)*depth/36));
-    const maxRow = Math.min(depth, Math.ceil((10-z+radius)*depth/36));
+    const minRow = Math.max(0, Math.floor((10-z-radius)*depth/length));
+    const maxRow = Math.min(depth, Math.ceil((10-z+radius)*depth/length));
     for (let j=minRow; j<=maxRow; j++) {
       for (let i=0; i<=width; i++) {
         const k = j*(width+1)+i;
@@ -120,7 +120,7 @@ function timber(start,end,h,d,random,shade=1) {
   return geo.translate(mid.x,mid.y,mid.z);
 }
 
-function supports(random) {
+function supports(random, frames, length) {
   const wood = [], iron = [], steel = [];
   const beam = (a,b,h,d,shade) => wood.push(timber(a,b,h,d,random,shade));
   const bar = (x,y,z,w,h,d) => new BoxGeometry(w,h,d).translate(x,y,z);
@@ -148,7 +148,7 @@ function supports(random) {
       }
     });
   });
-  for (let i=-31;i<=12;i++) {
+  for (let i=Math.ceil((10-length)/.83);i<=12;i++) {
     const z=i*.83;
     beam([-1.01,.003,z],[.98,.003,z],.105,.195+random()*.05,.6);
     for(const sign of sides) {
@@ -156,10 +156,11 @@ function supports(random) {
       for (const offset of [-.087,.087]) iron.push(bar(sign*.62+offset,.089,z,.033,.05,.044));
     }
   }
+  const centre = 10 - length / 2;
   for(const sign of sides) {
     const x = sign*.62;
-    iron.push(bar(x,.086,-8,.138,.022,36),bar(x,.133,-8,.027,.077,36));
-    const rail = bar(x,.18,-8,.068,.035,36);
+    iron.push(bar(x,.086,centre,.138,.022,length),bar(x,.133,centre,.027,.077,length));
+    const rail = bar(x,.18,centre,.068,.035,length);
     const uv = rail.attributes.uv;
     for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getX(i)*.08, uv.getY(i)*30);
     steel.push(rail);
@@ -201,11 +202,12 @@ function spoil(random,contacts) {
   return mergeGeometries(rocks);
 }
 
-export function buildMine() {
+export function buildMine(supportsZ = frames) {
+  const length = 10.2 - supportsZ.at(-1);
   let seed = 891;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const contacts = frames.flatMap(z => sides.map(sign => [sign*2.6,z,.26]));
-  const structure = supports(random);
+  const contacts = supportsZ.flatMap(z => sides.map(sign => [sign*2.6,z,.26]));
+  const structure = supports(random, supportsZ, length);
   const debris = spoil(random,contacts);
-  return {rock:excavation(), floor:floor(contacts), ...structure, spoil:debris};
+  return {rock:excavation(supportsZ, length), floor:floor(contacts, length), ...structure, spoil:debris};
 }
