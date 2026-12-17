@@ -2,7 +2,13 @@
 
 [Página inicial oficial](https://www.bandadopejao.com/index.html)
 
-O endereço é a referência para a migração de conteúdos. O acesso ao domínio foi bloqueado no ambiente de desenvolvimento (HTTP 403). Falta confirmar o mapa de secções e recolher os retratos. Este documento guarda a ligação, sem cópia das páginas.
+## Agenda de 2026
+
+A [agenda oficial](https://www.bandadopejao.com/agenda.html) consultada em 17 de dezembro de 2026 apresenta 19 atuações em 17 dias, entre 25 de abril e 23 de agosto. Os dias 7 de junho e 26 de julho têm duas atuações cada.
+
+Cada [ficha](../calendario/) usa o tipo de atuação e a localidade como título. O campo `Hora` indica o início. A descrição inclui o fim e a outra banda quando a tabela os indica. A agenda não fornece ligações de localização.
+
+A importação é pontual. Para alterar a programação, seguir o [guia de edição da agenda](../README.md#atualizar-a-agenda).
 
 ## Correspondência com a mina
 

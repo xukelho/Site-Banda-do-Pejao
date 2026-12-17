@@ -25,6 +25,26 @@ Para retirar um músico, apagar a respetiva subpasta. Para mudar o instrumento o
 
 O site é público. Incluir apenas textos e fotografias autorizados para publicação.
 
+## Atualizar a agenda
+
+Selecionar **Agenda** no menu ou abrir [o calendário](https://xukelho.github.io/Site-Banda-do-Pejao/calendario/). O calendário abre no mês atual em Portugal continental.
+
+1. Criar uma subpasta em [`calendario/`](calendario/) com o formato `aaaa-mm-dd-nome-do-evento`, por exemplo `calendario/2027-04-25-concerto-de-primavera/`.
+2. Copiar [`evento exemplo.json`](calendario/evento%20exemplo.json) para essa pasta e editar a cópia. A pasta deve conter apenas um ficheiro JSON. O nome do ficheiro é livre.
+3. Preencher `Titulo`, `Data` (igual à data da pasta) e `Hora` (formato de 24 horas). Os campos `GoogleMaps` (ligação HTTPS do Google Maps) e `Descricao` são opcionais.
+
+```json
+{
+  "Titulo": "Concerto de primavera",
+  "Data": "2027-04-25",
+  "Hora": "16:30"
+}
+```
+
+Para vários eventos no mesmo dia, criar pastas com sufixos diferentes. Ao selecionar o dia assinalado, aparecem todos por ordem de hora. Para retirar um evento, apagar a respetiva pasta.
+
+Recarregar a página em desenvolvimento. No GitHub Pages, a publicação automática em `main` atualiza a agenda. As pastas inválidas geram um aviso no terminal ou no registo do GitHub Actions e ficam de fora. O exemplo na raiz nunca aparece no calendário.
+
 ## Desenvolvimento local
 
 ```sh

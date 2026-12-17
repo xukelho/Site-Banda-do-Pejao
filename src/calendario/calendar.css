@@ -1,0 +1,67 @@
+.experience.agenda {
+  display: flex;
+  overflow-y: auto;
+  padding: calc(var(--bar) + 32px) 12px 32px;
+  background: radial-gradient(ellipse at 48% 35%, #47250b44, #0d0703ba 75%, #060403ee),
+    url("../mine/oak.webp") center / 780px;
+}
+.agenda .topbar { z-index: 1; background-color: #120e0a; }
+.calendar {
+  position: relative;
+  margin: auto;
+  width: min(100%, clamp(460px, 74dvh, 750px));
+  color: #332217;
+  background: #f5e5c4;
+  padding: clamp(6px, 1dvh, 10px);
+  box-shadow: 0 2px #917454, 0 4px #d9c7a6, 0 5px #70563b, 0 7px #c6b28e, 3px 18px 34px #060301c9;
+}
+.calendar::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("../mine/gravel.webp") center / 450px;
+  mix-blend-mode: multiply; opacity: .11;
+}
+.calendar::after {
+  content: ""; position: absolute; inset: -10px 4% auto; height: 24px;
+  background: radial-gradient(ellipse 4px 4px at 50% 19px, #281b0c 80%, transparent),
+    linear-gradient(90deg, transparent calc(50% - 2px), #251b13 calc(50% - 2px), #d5bd98 50%, #513723 calc(50% + 1px), #19140d calc(50% + 2px), transparent calc(50% + 3px));
+  background-size: 19px 100%; background-repeat: round no-repeat;
+  filter: drop-shadow(1px 2px 1px #0009);
+}
+.calendar img { display: block; width: 100%; aspect-ratio: 3; object-fit: cover; }
+.calendar-page { padding: 0 4%; position: relative; text-align: center; }
+.calendar header { display: flex; justify-content: space-between; align-items: center; padding: 1.4dvh 0; }
+.calendar h1 {
+  margin: 0; text-transform: capitalize; letter-spacing: -.035em;
+  font: 600 clamp(1.48rem, min(6.6vw, 4.7dvh), 3rem)/1.2 "Playfair Display", Georgia, serif;
+}
+.calendar h1 span { color: #963626; font-weight: 500; }
+.calendar header button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.calendar button:hover { background: #9c4a1720; }
+.calendar button:focus-visible { outline-color: #843420; outline-offset: -2px; }
+.weekdays, .month-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.weekdays {
+  border-block: 1px solid #6d4a3170; padding: .8em 0; text-transform: uppercase;
+  font-size: clamp(.62rem, 1.35dvh, .83rem); letter-spacing: .13em; font-weight: 600;
+}
+.weekdays span:last-child, .sunday { color: #a12e21; }
+.month-days { margin: .8dvh 0; font: clamp(1.1rem, 2.85dvh, 1.8rem) Georgia, serif; }
+.month-days div { position: relative; display: grid; place-items: center; height: clamp(41px, 5.85dvh, 64px); }
+.month-days [aria-current]::after {
+  content: ""; position: absolute; bottom: 11%; width: 1em; height: 2px; background: #aa6426; pointer-events: none;
+}
+.month-days button { width: 100%; height: 100%; border-radius: 50%; position: relative; }
+.month-days svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.month-days div:nth-child(even) svg { transform: rotate(16deg); }
+.calendar footer {
+  border-top: 3px double #6d4a3166; padding: 1.4dvh 0 .7dvh; color: #67482d;
+  font-size: clamp(.73rem, 1.55dvh, .9rem); display: flex; gap: .55em; align-items: center; justify-content: center;
+}
+.calendar footer svg { width: 24px; flex-shrink: 0; }
+.event-details { overflow-wrap: anywhere; }
+.event-details h2 { margin-right: 28px; font-size: 1.45rem; }
+.event-details h2::first-letter { text-transform: uppercase; }
+.event-details article { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #dcb57644; }
+.event-details time, .event-details a { color: #eabe83; font-size: .9rem; }
+.event-details h3 { margin: .35rem 0 0; font: 500 1.35rem "Playfair Display", Georgia, serif; }
+.event-details p { white-space: pre-line; line-height: 1.6; color: #d7c7b1; margin: .75rem 0 0; }
+.event-details a { display: inline-block; margin-top: 1rem; text-underline-offset: .25em; }

@@ -1,31 +1,8 @@
+import { Arrow, Dialog, Topbar } from "../Common.jsx";
 import { useEffect, useRef, useState } from "react";
 import { findMusicians } from "./gallery.js";
 
 const number = value => String(value).padStart(2, "0");
-
-function Arrow({ back = false }) {
-  return <svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" aria-hidden="true">
-    <path transform={back ? "rotate(180 13 10)" : undefined} d="M1 10h23m-8-8 8 8-8 8" />
-  </svg>;
-}
-
-function Dialog({ children, onClose }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return (
-    <dialog ref={ref} aria-labelledby="dialog-title" onCancel={onClose}
-      onClick={event => { if (event.target === ref.current) onClose(); }}>
-      <div className="dialog-content">
-        <button className="close" aria-label="Fechar" onClick={onClose}>×</button>
-        {children}
-      </div>
-    </dialog>
-  );
-}
 
 function Profile({ members, member, onOpen, onClose }) {
   const [failed, setFailed] = useState(false);
@@ -107,14 +84,7 @@ export function Navigation({ gallery, error, selected, onSelect, profile, onOpen
   }, [selected, home, last, onSelect, profile, search, walls]);
 
   return <>
-    <nav className="topbar" aria-label="Navegação principal">
-      <button className="brand" onClick={() => onSelect(null)} aria-label="Banda do Pejão — Início">
-        <span>MP</span> <strong>Banda do Pejão</strong>
-      </button>
-      <button aria-current={home ? "page" : undefined} onClick={() => onSelect(null)}>Início</button>
-      <button disabled={!walls.length} aria-current={!home ? "page" : undefined} onClick={() => onSelect(selected ?? 0)}>Músicos</button>
-      <a href="https://www.bandadopejao.com/index.html" target="_blank" rel="noreferrer">Site atual <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#d0a367" aria-hidden="true"><path d="M1 11 11 1M2 1h9v9" /></svg></a>
-    </nav>
+    <Topbar selected={selected} onSelect={onSelect} disabled={!walls.length} />
     {home ? (
       <section className="opening-copy" aria-label="Apresentação">
         <p className="opening-kicker">Uma história que continua a tocar</p>

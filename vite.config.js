@@ -4,6 +4,7 @@ import { extname, join } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readMusicians } from "./scripts/musicians.js";
+import { readEvents } from "./scripts/events.js";
 
 const base = process.env.GITHUB_ACTIONS ? "/Site-Banda-do-Pejao/" : "/";
 const listPath = "musicos/lista.json";
@@ -21,6 +22,27 @@ function manifest() {
     return { name, instrument, bio, photo: base + fileName };
   });
   return { source: JSON.stringify(profiles), photos };
+}
+
+function calendar() {
+  const fileName = "calendario/lista.json";
+  const source = () => JSON.stringify(readEvents("calendario"));
+  return {
+    name: "calendar",
+    configureServer(server) {
+      server.middlewares.use(base + fileName, (_, res) => {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(source());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName, source: source() });
+    },
+    writeBundle({ dir }) {
+      copyFileSync(join(dir, "index.html"), join(dir, "calendario/index.html"));
+    },
+  };
 }
 
 function musicians() {
@@ -56,4 +78,4 @@ function musicians() {
   };
 }
 
-export default defineConfig({ plugins: [react(), musicians()], base });
+export default defineConfig({ plugins: [react(), musicians(), calendar()], base });
