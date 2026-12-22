@@ -1,23 +1,33 @@
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
+import { routeUrl } from "./navigation.js";
 
-const base = import.meta.env.BASE_URL;
+export const Routing = createContext(null);
 
-export function Topbar({ selected, onSelect, disabled }) {
-  const agenda = !onSelect;
-  const brand = <><span>MP</span> <strong>Banda do Pejão</strong></>;
+export function SiteLink({ to, ...props }) {
+  const { section, chapter, navigate } = useContext(Routing);
+  // The menu always enters the railway at its first frame. Browser history
+  // and shared chapter links still restore an exact stop.
+  const anchor = to === "carris" && section !== "album" ? "" : chapter;
+  function follow(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    navigate(to, anchor);
+  }
+  return <a href={routeUrl(import.meta.env.BASE_URL, to, anchor)}
+    aria-current={section === to ? "page" : undefined} onClick={follow} {...props} />;
+}
+
+export function Topbar() {
   return (
     <nav className="topbar" aria-label="Navegação principal">
-      {agenda ? <>
-        <a className="brand" href={base} aria-label="Banda do Pejão — Início">{brand}</a>
-        <a href={base}>Início</a>
-        <a href={base + "musicos/"}>Músicos</a>
-      </> : <>
-        <button className="brand" onClick={() => onSelect(null)} aria-label="Banda do Pejão — Início">{brand}</button>
-        <button aria-current={selected === null ? "page" : undefined} onClick={() => onSelect(null)}>Início</button>
-        <button disabled={disabled} aria-current={selected !== null ? "page" : undefined} onClick={() => onSelect(selected ?? 0)}>Músicos</button>
-      </>}
-      <a href={base + "calendario/"} aria-current={agenda ? "page" : undefined}>Agenda</a>
-      <a href="https://www.bandadopejao.com/index.html" target="_blank" rel="noreferrer">Site atual <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#d0a367" aria-hidden="true"><path d="M1 11 11 1M2 1h9v9" /></svg></a>
+      <SiteLink className="brand" to="home" aria-current={undefined} aria-label="Banda do Pejão — Início">
+        <span>MP</span> <strong>Banda do Pejão</strong>
+      </SiteLink>
+      <SiteLink to="home">Início</SiteLink>
+      <SiteLink to="musicians">Músicos</SiteLink>
+      <SiteLink to="agenda">Agenda</SiteLink>
+      <SiteLink to="carris">História</SiteLink>
+      <a className="nav-external" aria-label="Site atual" href="https://www.bandadopejao.com/index.html" target="_blank" rel="noreferrer">Site atual <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#d0a367" aria-hidden="true"><path d="M1 11 11 1M2 1h9v9" /></svg></a>
     </nav>
   );
 }

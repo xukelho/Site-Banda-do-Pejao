@@ -8,7 +8,7 @@ function Flame({started,studio}){
   useFrame(({clock})=>{
     const t=clock.elapsedTime;
     if(started && start.current===null) start.current=t;
-    const power=studio ? 1 : started ? MathUtils.smoothstep(t-start.current,0,4.8) : 0;
+    const power=studio || (started && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? 1 : started ? MathUtils.smoothstep(t-start.current,0,4.8) : 0;
     flame.current.scale.setScalar(power*(1+.06*Math.sin(9*t)));
     light.current.intensity=power*(studio ? .22 : 13+Math.sin(7*t)*.46);
   });

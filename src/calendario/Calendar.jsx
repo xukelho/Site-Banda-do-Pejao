@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Arrow, Dialog, Topbar } from "../Common.jsx";
+import { Arrow, Dialog } from "../Common.jsx";
 import instruments from "./instrumentos.webp";
 import "./calendar.css";
 
@@ -34,11 +34,12 @@ function Circle() {
   );
 }
 
-export default function Calendar() {
+export default function Calendar({ active }) {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
   const [month, setMonth] = useState(() => new Date(today.slice(0, 7) + "-01"));
   const [events, setEvents] = useState(null);
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
@@ -51,7 +52,9 @@ export default function Calendar() {
       .then(setEvents)
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
+
+  useEffect(() => { if (!active) setSelected(null); }, [active]);
 
   const year = month.getUTCFullYear();
   const index = month.getUTCMonth();
@@ -66,8 +69,7 @@ export default function Calendar() {
   }
 
   return (
-    <main className="experience agenda">
-      <Topbar />
+    <div className="experience agenda" hidden={!active}>
       <section className="calendar" aria-label="Agenda da banda">
         <img src={instruments} alt="Trompa, trompete e caixa sobre uma partitura" />
         <div className="calendar-page">
@@ -96,7 +98,7 @@ export default function Calendar() {
             })}
           </div>
           <footer role="status">
-            {error ? <button onClick={() => location.reload()}>Erro ao carregar a agenda. Tentar de novo</button>
+            {error ? <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>Erro ao carregar a agenda. Tentar de novo</button>
               : !events ? "A carregar a agenda…"
               : byDate.size ? <><Circle /> Selecione um dia assinalado para ver a agenda</>
               : "Sem eventos agendados neste mês"}
@@ -104,6 +106,6 @@ export default function Calendar() {
         </div>
       </section>
       {selected && <EventDetails events={selected} onClose={() => setSelected(null)} />}
-    </main>
+    </div>
   );
 }

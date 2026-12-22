@@ -31,7 +31,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #deb076; outline-offs
 .scroll-cue:hover { color: white; }
 .experience { --bar: clamp(60px, 9vh, 80px); --controls: clamp(90px, 14vh, 120px); }
 .topbar { height: var(--bar); }
-.scene { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0; overflow: clip; }
+.scene .vignette-ready { opacity:calc(.75 * (1 - var(--travel, 0))); transition:none; }
 .touring .scene { top: var(--bar); bottom: var(--controls); }
 .touring .vignette::before { display: none; }
 .tour {
@@ -66,18 +67,53 @@ dialog {
 dialog::backdrop { background: #060504b8; backdrop-filter: blur(5px); }
 .dialog-content { position: relative; padding: clamp(24px, 5vw, 40px); }
 .close { position: absolute; top: 12px; right: 12px; font: 1.65rem Georgia,serif; border: 0; }
-.profile { text-align: center; }
-.profile img, .monogram {
-  display: grid; place-items: center; width: min(45vw, 27dvh, 190px); height: min(56.25vw, 33.75dvh, 237.5px);
-  margin: 0 auto 1.8rem; object-fit: cover; background: radial-gradient(#405250,#13201f);
-  outline: 1px solid #c79759; outline-offset: 5px;
-}
-.monogram {
-  font: 500 min(10dvh,4rem) Georgia,serif; color: #ffe6b4; border: 1px solid #c79759;
-}
 .dialog-content h2 { font-size: clamp(1.55rem, 5vw, 2rem); }
-.profile p { margin: 1rem 0 1.6rem; color: #d7c7b1; font-size: .96rem; line-height: 1.6; white-space: pre-line; }
-.profile .steps { padding-top: 1.25rem; border-top: 1px solid #dcb57644; }
+dialog:has(.profile) { width: min(540px, 92vw); }
+.dialog-content:has(.profile) { --inset: clamp(20px, 5vw, 34px); padding: var(--inset); }
+.profile {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(90dvh - 2 * var(--inset) - 2px);
+}
+.profile header {
+  display: flex; align-items: center; gap: clamp(18px, 4vw, 26px);
+  padding: 4px 30px clamp(15px, 3dvh, 24px) 4px; border-bottom: 1px solid #dcb57644;
+}
+.profile img {
+  flex: none; width: min(22.5vw, 13.5dvh, 95px); height: min(28.125vw, 16.875dvh, 118.75px);
+  object-fit: cover; background: #13201f;
+  outline: 1px solid #c79759; outline-offset: 4px;
+}
+.profile header div { min-width: 0; overflow-wrap: anywhere; }
+.profile header small { font-size: .73rem; }
+.profile h2 { font-size: clamp(1.22rem, 5vw, 1.85rem); text-wrap: balance; }
+.profile-bio {
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scrollbar-color: #ba9159 #302218; margin: clamp(12px, 2.5dvh, 20px) 0;
+}
+/* Fade only the edge where more text is available. */
+@supports (animation-timeline: scroll(self)) {
+  .profile-bio {
+    animation: bio-edges linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes bio-edges {
+    0% { mask-image: linear-gradient(black calc(100% - 1.5rem), transparent); }
+    1%, 99% { mask-image: linear-gradient(transparent, black 1.5rem, black calc(100% - 1.5rem), transparent); }
+    100% { mask-image: linear-gradient(transparent, black 1.5rem); }
+  }
+}
+.profile-bio:focus-visible { outline: 1px solid #dcb576; outline-offset: 4px; }
+.profile-bio p {
+  margin: 0; padding-right: .9rem; color: #e5d6c3; line-height: 1.65;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.profile .steps { padding-top: clamp(10px, 2dvh, 18px); border-top: 1px solid #dcb57644; }
+@media (max-height: 480px) {
+  .dialog-content:has(.profile) { --inset: 14px; }
+  .profile header { padding-bottom: 10px; padding-right: 40px; }
+  .profile h2 { font-size: 1.15rem; }
+  .profile-bio { margin: 8px 0; }
+}
 .lookup input {
   width: 100%; margin: 1rem 0; border: 1px solid #dcb57666; border-radius: 4px;
   font: inherit; background: #0003; color: inherit; color-scheme: dark; padding: .8rem;
@@ -114,11 +150,17 @@ dialog::backdrop { background: #060504b8; backdrop-filter: blur(5px); }
 @media (max-height: 680px) {
   .dialog-content { padding: 22px; }
   .dialog-content h2 { font-size: 1.4rem; }
-  .profile img, .monogram { margin-bottom: 1.1rem; }
-  .profile p { margin: .7rem 0 1rem; }
-  .profile .steps { padding-top: .7rem; }
 }
 @media (max-width: 400px) {
   .topbar { gap: 12px; padding: 0 12px; font-size: .73rem; }
   .brand span { width: 32px; height: 32px; }
+}
+.topbar { z-index: 3; white-space: nowrap; }
+@media (max-width: 570px) {
+  .topbar { justify-content: space-between; gap: 0; padding: 0 10px; }
+  .topbar .brand { margin: 0; }
+  .topbar .nav-external { font-size: 0; gap: 0; width: 20px; justify-content: center; }
+}
+@media (max-width: 360px) {
+  .topbar .brand { display: none; }
 }

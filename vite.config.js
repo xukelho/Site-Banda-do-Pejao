@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, join } from "node:path";
 import { defineConfig } from "vite";
@@ -78,4 +78,17 @@ function musicians() {
   };
 }
 
-export default defineConfig({ plugins: [react(), musicians(), calendar()], base });
+function historyPages() {
+  return {
+    name: "history-pages",
+    writeBundle({ dir }) {
+      for (const mode of ["album", "carris"]) {
+        const path = join(dir, "historia", mode);
+        mkdirSync(path, { recursive: true });
+        copyFileSync(join(dir, "index.html"), join(path, "index.html"));
+      }
+    },
+  };
+}
+
+export default defineConfig({ plugins: [react(), musicians(), calendar(), historyPages()], base });

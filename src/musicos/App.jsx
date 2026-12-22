@@ -1,12 +1,30 @@
-import { useEffect, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
+import { useProgress } from "@react-three/drei";
+import { Topbar } from "../Common.jsx";
 import { MineScene } from "../MineSceneV3.jsx";
 import { Navigation } from "./Navigation.jsx";
 import { Gallery } from "../mine/Gallery.jsx";
 import { PortraitWall } from "./PortraitWall.jsx";
 import { createGallery } from "./gallery.js";
+import Calendar from "../calendario/Calendar.jsx";
+import History from "../historia/History.jsx";
+import Tracks from "../historia/Tracks.jsx";
+import { chapters } from "../historia/chapters.js";
+import { trackLayout } from "../historia/trackLayout.js";
 
-function LoadingScreen({ progress }) {
+// Software WebGL can spend seconds per frame on the three cube shadow maps.
+function configureRenderer({ gl, setDpr }) {
+  const context = gl.getContext();
+  const info = context.getExtension("WEBGL_debug_renderer_info");
+  if (info && /SwiftShader|llvmpipe|software renderer/i.test(context.getParameter(info.UNMASKED_RENDERER_WEBGL))) {
+    gl.shadowMap.enabled = false;
+    setDpr(.8);
+  }
+}
+
+function LoadingScreen() {
+  const progress = useProgress(state => Math.round(state.progress));
   return (
     <div className="loader" role="status" aria-live="polite">
       <div className="loader-mark" aria-hidden="true">MP</div>
@@ -14,15 +32,31 @@ function LoadingScreen({ progress }) {
       <div className="loader-track" aria-label={"A preparar a experiência: " + progress + "%"}>
         <span style={{ transform: "scaleX(" + progress / 100 + ")" }} />
       </div>
-      <p className="loader-number">{String(progress).padStart(2, "0")}<span>%</span></p>
+      <p className="loader-number">{progress}%</p>
       <p className="loader-note">A acender a memória da mina</p>
     </div>
   );
 }
 
-export default function App({ initialWall = null }) {
+class SceneBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onReady(true); }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+export default function App({ section, navigate, index }) {
+  const travel = useRef(section === "carris" ? 1 : 0);
   const [gallery, setGallery] = useState(null);
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [software, setSoftware] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [wall, setWall] = useState(0);
+  const [profile, setProfile] = useState(null);
+  const [hover, setHover] = useState(null);
+  const [focus, setFocus] = useState(null);
+  const [picture, setPicture] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,6 +65,7 @@ export default function App({ initialWall = null }) {
       const response = await fetch(url, { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("HTTP " + response.status);
       setGallery(createGallery(await response.json()));
+      setError(false);
     }
     load().catch(reason => {
       if (controller.signal.aborted) return;
@@ -39,69 +74,75 @@ export default function App({ initialWall = null }) {
       setGallery(createGallery([]));
     });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
-  if (!gallery) return <LoadingScreen progress={0} />;
-  return <Experience gallery={gallery} initialWall={initialWall} error={error} />;
-}
+  useEffect(() => {
+    setFocus(null);
+    setHover(null);
+    if (section !== "musicians") setProfile(null);
+  }, [section]);
 
-function Experience({ gallery, initialWall, error }) {
-  const { walls, frames } = gallery;
-  const [selected, setSelected] = useState(walls.length ? initialWall : null);
-  const [profile, setProfile] = useState(null);
-  const [hover, setHover] = useState(null);
-  const [focus, setFocus] = useState(null);
+  const layout = useMemo(() => gallery && trackLayout(gallery.frames, chapters.length), [gallery]);
+  const historyMode = section === "carris" || section === "album" ? section : null;
+  const ride = section === "carris";
+  const selected = section === "musicians" && gallery?.walls.length ? wall : null;
+  const touring = section === "home" || section === "musicians";
+  const className = historyMode ? "history " + historyMode
+    : section === "agenda" ? "in-agenda" : selected === null ? "" : "touring";
+
+  function select(next) {
+    if (next !== null) setWall(next);
+    navigate(next === null ? "home" : "musicians");
+  }
 
   function openProfile(member) {
-    setSelected(member.wall);
+    if (!touring) return;
+    select(member.wall);
     setProfile(member);
     setHover(null);
   }
 
-  const [sceneReady, setSceneReady] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [started, setStarted] = useState(false);
-
-  useEffect(() => {
-    if (!sceneReady) return undefined;
-    const start = performance.now();
-    let frame;
-    const advance = (now) => {
-      const next = Math.min(100, Math.round(((now - start) / 2200) * 100));
-      setProgress(next);
-      if (next < 100) {
-        frame = requestAnimationFrame(advance);
-      } else {
-        window.setTimeout(() => setStarted(true), 320);
-      }
-    };
-    frame = requestAnimationFrame(advance);
-    return () => cancelAnimationFrame(frame);
-  }, [sceneReady]);
+  const fallback = ride ? (
+    <button className="still-frame" onClick={() => setPicture(chapters[index])}>
+      <img alt={chapters[index].legenda} src={chapters[index].image}/>
+    </button>
+  ) : null;
 
   return (
-    <main className={selected === null ? "experience" : "experience touring"}>
-      <div className="scene" style={{ cursor: hover ? "pointer" : "auto" }}>
-        <Canvas
-          className="mine-canvas"
-          shadows
-          dpr={[1, 1.5]}
-          camera={{ position: [0, 2.15, 8.5], fov: 48, near: 0.1, far: 60 }}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
-        >
-          <Gallery frames={frames} onReady={setSceneReady} />
-          <MineScene started={started} focusPoint={walls[selected]?.position} />
-          {walls.length > 0 && <PortraitWall walls={walls} selected={selected} onOpen={openProfile} onHover={setHover}
-            highlight={focus?.id ?? profile?.id} />}
-        </Canvas>
-
-        <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
-      </div>
-
-      {!started ? (
-        <LoadingScreen progress={progress} />
-      ) : (
-        <Navigation gallery={gallery} error={error} selected={selected} onSelect={setSelected} profile={profile}
+    <main className={"experience " + className}>
+      {started && <Topbar />}
+      <History mode={historyMode} index={index} navigate={navigate} picture={picture} setPicture={setPicture}>
+        <div className="scene" style={{ cursor: touring && hover ? "pointer" : "auto" }}>
+          {gallery && (
+            <SceneBoundary onReady={setStarted} fallback={fallback}>
+              <Canvas
+                className="mine-canvas" shadows={!software} frameloop="demand"
+                style={{ position: "absolute", height: "100dvh", top: ride || selected !== null ? "calc(-1 * var(--bar))" : 0 }}
+                onCreated={state => {
+                  configureRenderer(state);
+                  setSoftware(!state.gl.shadowMap.enabled);
+                }}
+                dpr={software ? .8 : [1, 1.5]}
+                camera={{ position: [0, 2.15, 8.5], fov: 48, near: 0.1, far: 60 }}
+                gl={{ antialias: true, powerPreference: "high-performance" }}
+              >
+                <Gallery travel={travel} frames={layout.frames} lamps={layout.lamps} onReady={setStarted} />
+                <MineScene travel={travel} started={started} focusPoint={gallery.walls[selected]?.position}
+                  stop={ride ? layout.stops[index] : null} touring={touring} software={software} />
+                {gallery.walls.length > 0 && <PortraitWall walls={gallery.walls} selected={selected}
+                  onOpen={openProfile} onHover={setHover} highlight={focus?.id ?? profile?.id} />}
+                <Tracks travel={travel} stops={layout.stops} index={ride ? index : null} setPicture={setPicture} />
+              </Canvas>
+            </SceneBoundary>
+          )}
+          <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
+        </div>
+      </History>
+      <Calendar active={section === "agenda"} />
+      {!started && <LoadingScreen />}
+      {started && touring && (
+        <Navigation gallery={gallery} error={error} retry={() => setAttempt(n => n + 1)}
+          selected={selected} onSelect={select} profile={profile}
           onOpen={openProfile} onClose={() => setProfile(null)} onFocus={setFocus}
           active={focus ?? hover} />
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { placeholderPortrait } from "./placeholders.js";
 import { frameHeight, frameWidth, frameDepth } from "./gallery.js";
 
 function paintPortrait(canvas, member, photo) {
@@ -45,6 +46,7 @@ function paintPortrait(canvas, member, photo) {
 }
 
 function Portrait({ member, highlighted, onOpen, onHover }) {
+  const invalidate = useThree(state => state.invalidate);
   const [hovered, setHovered] = useState(false);
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -59,18 +61,23 @@ function Portrait({ member, highlighted, onOpen, onHover }) {
 
   useEffect(() => {
     const photo = new Image();
+    photo.onload = () => {
+      paintPortrait(texture.image, member, photo);
+      texture.needsUpdate = true;
+      invalidate();
+    };
     if (member.photo) {
-      photo.onload = () => {
-        paintPortrait(texture.image, member, photo);
-        texture.needsUpdate = true;
+      photo.onerror = () => {
+        photo.onerror = null;
+        photo.src = placeholderPortrait(member);
       };
-      photo.src = member.photo;
     }
+    photo.src = member.photo || placeholderPortrait(member);
     return () => {
-      photo.onload = null;
+      photo.onload = photo.onerror = null;
       texture.dispose();
     };
-  }, [member, texture]);
+  }, [member, texture, invalidate]);
 
   const active = hovered || highlighted;
   return (

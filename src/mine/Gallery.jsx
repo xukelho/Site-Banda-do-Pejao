@@ -1,6 +1,7 @@
-import { useMemo, useEffect } from "react";
-import { useLoader } from "@react-three/fiber";
-import { AdditiveBlending, CanvasTexture, RepeatWrapping, SRGBColorSpace, TextureLoader } from "three";
+import { LocalTextureLoader } from "./LocalTextureLoader.js";
+import { useMemo, useEffect, useRef } from "react";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { AdditiveBlending, CanvasTexture, Color, MathUtils, RepeatWrapping, SRGBColorSpace } from "three";
 import { buildMine, fixtures } from "./geometry";
 import coal from "./coal.webp";
 import coalNormal from "./coal-normal.webp";
@@ -23,7 +24,7 @@ function haloTexture() {
   return new CanvasTexture(canvas);
 }
 
-function WorkLight({side,z,halo,index}) {
+function WorkLight({side,z,halo,index,unlit}) {
   return <group position={[side*1.86,2.24,z+.32]}>
     <mesh position={[side*.23,.41,-.09]}>
       <boxGeometry args={[.53,.042,.25]}/><meshStandardMaterial color="#312720"/>
@@ -46,14 +47,28 @@ function WorkLight({side,z,halo,index}) {
     <sprite scale={[1.8,1.8,1.8]} position={[0,0,.1]}>
       <spriteMaterial map={halo} blending={AdditiveBlending} color="#ff923d" depthWrite={false} transparent />
     </sprite>
-    <pointLight position={[-side*.1,0,.05]} color="#ffb267" intensity={13} distance={8.5}
+    {!unlit && <pointLight position={[-side*.1,0,.05]} color="#ffb267" intensity={13} distance={8.5}
       castShadow={index<2} shadow-mapSize={[512,512]} shadow-normalBias={.025}
-      shadow-autoUpdate={false} shadow-needsUpdate={true} shadow-camera-near={.08} shadow-camera-far={9}/>
+      shadow-autoUpdate={false} shadow-needsUpdate={true} shadow-camera-near={.08} shadow-camera-far={9}/>}
   </group>;
 }
 
-export function Gallery({onReady, frames}) {
-  const textures = useLoader(TextureLoader,[coal,coalNormal,gravel,gravelNormal,oak,oakNormal]);
+const entranceColor = new Color("#9dccff");
+const galleryColor = new Color("#ffa34e");
+
+export function Gallery({onReady, frames, lamps = fixtures, travel}) {
+  const fill = useRef();
+  const back = useRef();
+  useFrame(({camera}) => {
+    const t = travel?.current ?? 0;
+    fill.current.position.z = MathUtils.lerp(6.6, camera.position.z - 7, t);
+    fill.current.color.lerpColors(entranceColor, galleryColor, t);
+    fill.current.intensity = 15 + 11 * t;
+    back.current.position.z = MathUtils.lerp(-7, camera.position.z - 14, t);
+    back.current.intensity = 15 + 17 * t;
+    back.current.distance = 7 + 4 * t;
+  });
+  const textures = useLoader(LocalTextureLoader,[coal,coalNormal,gravel,gravelNormal,oak,oakNormal]);
   const [stone,ground,timber] = useMemo(()=>[0,2,4].map(i=>{
     const map=textures[i], normalMap=textures[i+1];
     map.colorSpace=SRGBColorSpace;
@@ -77,8 +92,8 @@ export function Gallery({onReady, frames}) {
     <color attach="background" args={["#111b24"]}/>
     <fogExp2 attach="fog" args={["#111b24",.055]}/>
     <hemisphereLight color="#bfdbff" groundColor="#625344" intensity={.93}/>
-    <pointLight position={[1.2,2,6.6]} color="#9dccff" intensity={15} distance={9}/>
-    <pointLight position={[-1.3,1.8,-7]} color="#9dcbff" intensity={15} distance={7}/>
+    <pointLight ref={fill} position={[1.2,2,6.6]} distance={9}/>
+    <pointLight ref={back} position={[-1.3,1.8,-7]} color="#9dcbff"/>
     <mesh geometry={geometry.rock} receiveShadow>
       <meshStandardMaterial {...stone} normalScale={[.78,.78]} roughness={.59}/>
     </mesh>
@@ -97,6 +112,6 @@ export function Gallery({onReady, frames}) {
     <mesh geometry={geometry.steel} receiveShadow>
       <meshStandardMaterial color="#978b7a" roughness={.28} metalness={.72} normalMap={stone.normalMap} normalScale={[.08,.08]}/>
     </mesh>
-    {fixtures.map(([side,z],index)=><WorkLight key={z} {...{side,z,index,halo}}/>)}
+    {lamps.map(([side,z],index)=><WorkLight key={z} unlit={index >= fixtures.length} {...{side,z,index,halo}}/>)}
   </>;
 }

@@ -1,6 +1,7 @@
+import { LocalTextureLoader } from "../mine/LocalTextureLoader.js";
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { useLoader, useThree } from "@react-three/fiber";
-import { CatmullRomCurve3, DoubleSide, MeshStandardMaterial, PMREMGenerator, MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from "three";
+import { CatmullRomCurve3, DoubleSide, MeshStandardMaterial, PMREMGenerator, MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { weather } from "./Weathering";
@@ -19,7 +20,7 @@ export const sides = [-1,1];
 
 export function Workshop({children,studio=false}) {
   const {scene,gl} = useThree();
-  const maps = useLoader(TextureLoader,[iron,wood,woodNormal,coal,coalNormal,enamel,soot]);
+  const maps = useLoader(LocalTextureLoader,[iron,wood,woodNormal,coal,coalNormal,enamel,soot]);
   const finishes = useMemo(()=>{
     const [metal,oak,grain,rock,fractures,paint,mask] = maps;
     for (const map of maps) {
@@ -58,6 +59,7 @@ export function Workshop({children,studio=false}) {
     };
   },[maps]);
   useEffect(()=>{
+    if (!studio && !gl.shadowMap.enabled) return () => Object.values(finishes).forEach(m=>m.dispose());
     // Local reflections keep glass and metal readable without an external HDR file.
     const generator = new PMREMGenerator(gl);
     const room = new RoomEnvironment();

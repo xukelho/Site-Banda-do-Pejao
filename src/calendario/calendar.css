@@ -5,7 +5,8 @@
   background: radial-gradient(ellipse at 48% 35%, #47250b44, #0d0703ba 75%, #060403ee),
     url("../mine/oak.webp") center / 780px;
 }
-.agenda .topbar { z-index: 1; background-color: #120e0a; }
+.experience.agenda[hidden] { display:none; }
+.in-agenda .topbar { background-color: #120e0a; }
 .calendar {
   position: relative;
   margin: auto;

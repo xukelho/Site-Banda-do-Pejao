@@ -1,20 +1,27 @@
-import { Arrow, Dialog, Topbar } from "../Common.jsx";
+import { Arrow, Dialog } from "../Common.jsx";
 import { useEffect, useRef, useState } from "react";
 import { findMusicians } from "./gallery.js";
+import { placeholderPortrait, sampleBio } from "./placeholders.js";
 
 const number = value => String(value).padStart(2, "0");
 
 function Profile({ members, member, onOpen, onClose }) {
   const [failed, setFailed] = useState(false);
+  const photo = !failed && member.photo;
   return (
     <Dialog onClose={onClose}>
       <article className="profile" aria-live="polite">
-        {member.photo && !failed
-          ? <img src={member.photo} alt={member.name} onError={() => setFailed(true)} />
-          : <div className="monogram" aria-hidden="true">{member.initials}</div>}
-        <small>{member.instrument}</small>
-        <h2 id="dialog-title">{member.name}</h2>
-        <p>{member.bio || `Integra o naipe de ${member.instrument.toLowerCase()} da Banda Filarmónica dos Mineiros do Pejão.`}</p>
+        <header>
+          <img src={photo || placeholderPortrait(member)} alt={photo ? member.name : "Retrato ilustrativo"}
+            onError={photo ? () => setFailed(true) : undefined} />
+          <div>
+            <small>{member.instrument}</small>
+            <h2 id="dialog-title">{member.name}</h2>
+          </div>
+        </header>
+        <div className="profile-bio" role="region" aria-label="Apresentação" tabIndex={0}>
+          <p>{member.bio || sampleBio}</p>
+        </div>
         <div className="steps">
           <button aria-label="Músico anterior" disabled={!member.id} onClick={() => onOpen(members[member.id - 1])}><Arrow back /></button>
           <small>{number(member.id + 1)} / {members.length}</small>
@@ -49,7 +56,7 @@ function Search({ members, onOpen, onClose }) {
   );
 }
 
-export function Navigation({ gallery, error, selected, onSelect, profile, onOpen, onClose, active, onFocus }) {
+export function Navigation({ gallery, error, retry, selected, onSelect, profile, onOpen, onClose, active, onFocus }) {
   const [search, setSearch] = useState(false);
   const { members, walls } = gallery;
   const wall = walls[selected];
@@ -84,14 +91,13 @@ export function Navigation({ gallery, error, selected, onSelect, profile, onOpen
   }, [selected, home, last, onSelect, profile, search, walls]);
 
   return <>
-    <Topbar selected={selected} onSelect={onSelect} disabled={!walls.length} />
     {home ? (
       <section className="opening-copy" aria-label="Apresentação">
         <p className="opening-kicker">Uma história que continua a tocar</p>
         <h1>Banda Filarmónica<br /><em>dos Mineiros do Pejão</em></h1>
         <p className="opening-caption">Música, comunidade e tradição.</p>
         {error ? (
-          <button className="scroll-cue" onClick={() => location.reload()}>Voltar a carregar os músicos</button>
+          <button className="scroll-cue" onClick={retry}>Voltar a carregar os músicos</button>
         ) : walls.length ? (
           <button className="scroll-cue" onClick={() => onSelect(0)}>Explorar os músicos <Arrow /></button>
         ) : <p className="opening-caption">Ainda não há músicos na galeria.</p>}

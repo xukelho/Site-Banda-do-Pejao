@@ -1,12 +1,12 @@
 import { useMemo, useEffect } from "react";
 import { CanvasTexture, DoubleSide, PlaneGeometry, SRGBColorSpace } from "three";
 import { useLoader } from "@react-three/fiber";
-import { TextureLoader } from "three";
+import { LocalTextureLoader } from "../mine/LocalTextureLoader.js";
 import soot from "./soot.webp";
 import { Ring, Turn, Rivet, halfPi } from "./Parts";
 
 function usePrint(draw,w,h){
-  const grime=useLoader(TextureLoader,soot);
+  const grime=useLoader(LocalTextureLoader,soot);
   const map=useMemo(()=>{
     const canvas=document.createElement("canvas");
     canvas.width=w; canvas.height=h;

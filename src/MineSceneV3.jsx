@@ -1,58 +1,108 @@
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, Vector3 } from "three";
+import { frameHistory, sampleTrip, startTrip } from "./mine/cameraMotion.js";
 import { Workshop } from "./objects/Parts";
 import { TableProps } from "./TableProps";
 
-function CameraMove({started, focusPoint}) {
+function CameraMove({started, focusPoint, stop, touring, software, travel}) {
+  const previous = useRef(undefined);
+  const trip = useRef(null);
+  const { gl, invalidate } = useThree();
+  const viewport = useRef(null);
+  // The drawing buffer stays at full size. The controls only crop the visible
+  // window, so zoom and the optical centre can move instead of jumping.
+  useLayoutEffect(() => {
+    const canvas = gl.domElement.closest(".mine-canvas");
+    const scene = canvas.parentElement;
+    function measure() {
+      viewport.current = { height: scene.clientHeight, top: -canvas.offsetTop, scene };
+      invalidate();
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(scene);
+    measure();
+    return () => observer.disconnect();
+  }, [gl, invalidate, stop, focusPoint, touring]);
   const startedAt = useRef(null);
   const target = useMemo(() => new Vector3(0, 1.46, -1.15), []);
   const destination = useMemo(() => new Vector3(), []);
   const focus = useMemo(() => new Vector3(), []);
   useFrame(({camera, clock, size}, delta) => {
+    const { height, top, scene } = viewport.current;
+    const aspect = size.width / height;
+    const offset = (size.height - height) / 2 - top;
     if (started && startedAt.current === null) startedAt.current = clock.elapsedTime;
     const elapsed = started ? clock.elapsedTime - startedAt.current : 0;
-    const progress = MathUtils.smoothstep(elapsed, 0, 4.8);
-    const drift = MathUtils.smoothstep(elapsed, 4.8, 6.4) * .06;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const progress = reduced ? 1 : MathUtils.smoothstep(elapsed, 0, 4.8);
+    const drift = software || reduced ? 0 : MathUtils.smoothstep(elapsed, 4.8, 6.4) * .06;
     let zoom = 1;
-    if (!focusPoint) {
+    if (stop) {
+      zoom = frameHistory(stop, aspect, destination, focus);
+    } else if (!focusPoint) {
       destination.set(
         MathUtils.lerp(0, 1.36, progress) + Math.sin(elapsed * .34) * drift,
         MathUtils.lerp(2.15, 2.63, progress) + Math.sin(elapsed * .48) * drift * .4,
         MathUtils.lerp(8.5, 4.63, progress) + Math.sin(elapsed * .27) * drift
       );
-      const offset = MathUtils.smoothstep(camera.aspect, .7, 1.55) * progress;
-      focus.set(-1.32 * offset + Math.sin(elapsed * .3) * drift * .2, 1.46 + Math.sin(elapsed * .37) * drift * .12, -1.15);
+      const pan = MathUtils.smoothstep(camera.aspect, .7, 1.55) * progress;
+      focus.set(-1.32 * pan + Math.sin(elapsed * .3) * drift * .2, 1.46 + Math.sin(elapsed * .37) * drift * .12, -1.15);
     } else {
       const [x, y, z] = focusPoint;
-      const aspect = size.width / size.height;
       // Keep the lens above the helmet and aim at the face of the frame.
       const distance = 1.45;
       zoom = distance / Math.max(1.40, 2.27 / aspect);
       destination.set(x - .057 - distance, y + .15, z);
       focus.set(x - .057, y, z);
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const speed = !focusPoint && elapsed < 5 ? 1.35 : 4;
-    const blend = reduced ? 1 : 1 - Math.exp(-speed * delta);
-    camera.position.lerp(destination, blend);
-    target.lerp(focus, blend);
-    if (Math.abs(camera.zoom - zoom) > .0001) {
-      camera.zoom = MathUtils.lerp(camera.zoom, zoom, blend);
-      camera.updateProjectionMatrix();
+    zoom *= height / size.height;
+    const direct = previous.current === undefined;
+    const changed = previous.current !== stop;
+    if (changed) {
+      trip.current = direct || reduced ? null
+        : startTrip(camera, target, destination, travel.current, !!previous.current && !!stop);
+      previous.current = stop;
     }
+    const motion = trip.current;
+    let nextZoom, nextOffset;
+    if (motion && !reduced) {
+      // A stalled frame must not skip the entire path over the table.
+      if (!changed) motion.elapsed += Math.min(delta, motion.duration * (software ? .15 : .065));
+      const t = sampleTrip(motion, camera, target, destination, focus, motion.elapsed / motion.duration);
+      nextZoom = MathUtils.lerp(motion.zoom, zoom, t);
+      nextOffset = MathUtils.lerp(motion.offset, offset, t);
+      travel.current = MathUtils.lerp(motion.light, stop ? 1 : 0, t);
+      if (t === 1) trip.current = null;
+    } else {
+      trip.current = null;
+      const speed = !focusPoint && elapsed < 5 ? 1.35 : 4;
+      const blend = reduced || stop ? 1 : 1 - Math.exp(-speed * delta);
+      camera.position.lerp(destination, blend);
+      target.lerp(focus, blend);
+      nextZoom = MathUtils.lerp(camera.zoom, zoom, blend);
+      nextOffset = MathUtils.lerp(camera.view?.offsetY ?? 0, offset, blend);
+      travel.current = stop ? 1 : 0;
+    }
+    if (motion || changed || reduced) scene.closest("main").style.setProperty("--travel", travel.current);
+    camera.zoom = nextZoom;
+    camera.setViewOffset(size.width, size.height, 0, nextOffset, size.width, size.height);
     camera.lookAt(target);
-  });
+    const moving = camera.position.distanceToSquared(destination) > .00001 ||
+      target.distanceToSquared(focus) > .00001 || Math.abs(camera.zoom - zoom) > .0001;
+    const animate = touring && !reduced && (!software || elapsed < 4.8);
+    if (animate || trip.current || ((touring || stop) && moving)) invalidate();
+  }, -1);
   return null;
 }
 
-export function MineScene({started, focusPoint}) {
+export function MineScene({started, focusPoint, stop, touring, software, travel}) {
   return <>
     <Workshop>
       <group position={[0,0,-1.15]}>
         <TableProps started={started}/>
       </group>
     </Workshop>
-    <CameraMove started={started} focusPoint={focusPoint}/>
+    <CameraMove started={started} focusPoint={focusPoint} stop={stop} touring={touring} software={software} travel={travel}/>
   </>;
 }
