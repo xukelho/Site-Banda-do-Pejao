@@ -1,11 +1,13 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, Vector3 } from "three";
-import { frameHistory, sampleTrip, startTrip } from "./mine/cameraMotion.js";
+import { calendarStop, frameCalendar, frameHistory, sampleTrip, startTrip } from "./mine/cameraMotion.js";
 import { Workshop } from "./objects/Parts";
 import { TableProps } from "./TableProps";
 
 function CameraMove({started, focusPoint, stop, touring, software, travel}) {
+  const agenda = stop === calendarStop;
+  const history = stop && !agenda;
   const previous = useRef(undefined);
   const trip = useRef(null);
   const { gl, invalidate } = useThree();
@@ -15,21 +17,27 @@ function CameraMove({started, focusPoint, stop, touring, software, travel}) {
   useLayoutEffect(() => {
     const canvas = gl.domElement.closest(".mine-canvas");
     const scene = canvas.parentElement;
+    const main = scene.closest("main");
+    const menu = main.querySelector(".topbar");
+    const frame = history ? scene.closest(".ride-window") : scene;
     function measure() {
-      viewport.current = { height: scene.clientHeight, top: -canvas.offsetTop, scene };
+      const bar = agenda ? menu?.offsetHeight ?? 0 : 0;
+      const top = history ? -scene.offsetTop : bar - canvas.offsetTop;
+      viewport.current = { height: frame.clientHeight - bar, top, main };
       invalidate();
     }
     const observer = new ResizeObserver(measure);
-    observer.observe(scene);
+    observer.observe(frame);
+    if (menu) observer.observe(menu);
     measure();
     return () => observer.disconnect();
-  }, [gl, invalidate, stop, focusPoint, touring]);
+  }, [gl, invalidate, stop, focusPoint, touring, agenda, history, started]);
   const startedAt = useRef(null);
   const target = useMemo(() => new Vector3(0, 1.46, -1.15), []);
   const destination = useMemo(() => new Vector3(), []);
   const focus = useMemo(() => new Vector3(), []);
   useFrame(({camera, clock, size}, delta) => {
-    const { height, top, scene } = viewport.current;
+    const { height, top, main } = viewport.current;
     const aspect = size.width / height;
     const offset = (size.height - height) / 2 - top;
     if (started && startedAt.current === null) startedAt.current = clock.elapsedTime;
@@ -38,7 +46,9 @@ function CameraMove({started, focusPoint, stop, touring, software, travel}) {
     const progress = reduced ? 1 : MathUtils.smoothstep(elapsed, 0, 4.8);
     const drift = software || reduced ? 0 : MathUtils.smoothstep(elapsed, 4.8, 6.4) * .06;
     let zoom = 1;
-    if (stop) {
+    if (agenda) {
+      zoom = frameCalendar(aspect, destination, focus, camera.fov);
+    } else if (history) {
       zoom = frameHistory(stop, aspect, destination, focus);
     } else if (!focusPoint) {
       destination.set(
@@ -61,7 +71,7 @@ function CameraMove({started, focusPoint, stop, touring, software, travel}) {
     const changed = previous.current !== stop;
     if (changed) {
       trip.current = direct || reduced ? null
-        : startTrip(camera, target, destination, travel.current, !!previous.current && !!stop);
+        : startTrip(camera, target, destination, travel.current, previous.current && previous.current !== calendarStop && history);
       previous.current = stop;
     }
     const motion = trip.current;
@@ -72,7 +82,7 @@ function CameraMove({started, focusPoint, stop, touring, software, travel}) {
       const t = sampleTrip(motion, camera, target, destination, focus, motion.elapsed / motion.duration);
       nextZoom = MathUtils.lerp(motion.zoom, zoom, t);
       nextOffset = MathUtils.lerp(motion.offset, offset, t);
-      travel.current = MathUtils.lerp(motion.light, stop ? 1 : 0, t);
+      travel.current = MathUtils.lerp(motion.light, history ? 1 : 0, t);
       if (t === 1) trip.current = null;
     } else {
       trip.current = null;
@@ -82,9 +92,12 @@ function CameraMove({started, focusPoint, stop, touring, software, travel}) {
       target.lerp(focus, blend);
       nextZoom = MathUtils.lerp(camera.zoom, zoom, blend);
       nextOffset = MathUtils.lerp(camera.view?.offsetY ?? 0, offset, blend);
-      travel.current = stop ? 1 : 0;
+      travel.current = history ? 1 : 0;
     }
-    if (motion || changed || reduced) scene.closest("main").style.setProperty("--travel", travel.current);
+    if (motion || changed || reduced) {
+      main.style.setProperty("--travel", travel.current);
+      main.toggleAttribute("data-arrived", travel.current === 1);
+    }
     camera.zoom = nextZoom;
     camera.setViewOffset(size.width, size.height, 0, nextOffset, size.width, size.height);
     camera.lookAt(target);

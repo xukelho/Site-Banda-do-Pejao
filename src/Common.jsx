@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from "react";
+import crest from "./brasao.png";
 import { routeUrl } from "./navigation.js";
 
 export const Routing = createContext(null);
@@ -21,7 +22,7 @@ export function Topbar() {
   return (
     <nav className="topbar" aria-label="Navegação principal">
       <SiteLink className="brand" to="home" aria-current={undefined} aria-label="Banda do Pejão — Início">
-        <span>MP</span> <strong>Banda do Pejão</strong>
+        <img src={crest} alt="" /> <strong>Banda do Pejão</strong>
       </SiteLink>
       <SiteLink to="home">Início</SiteLink>
       <SiteLink to="musicians">Músicos</SiteLink>

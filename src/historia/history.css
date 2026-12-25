@@ -4,7 +4,7 @@
   font-display: swap;
 }
 .scene-holder { display:contents; }
-.album .scene, .in-agenda .scene { visibility:hidden; pointer-events:none; }
+.album .scene { visibility:hidden; pointer-events:none; }
 .history {
   --type: "Playfair Display", Georgia, serif;
   --gold: #e7bc82;
@@ -13,7 +13,20 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) clamp(70px, 10vh, 92px);
 }
-.history .topbar { background-color: #120e0a; }
+/* Keep the navigation clear until the timeline has finished its ascent. */
+.carris .topbar {
+  background: transparent; border-bottom-color: transparent;
+  text-shadow: 0 1px 5px #000, 0 1px 12px #000;
+}
+.album .topbar, .carris:is([data-arrived],[data-fallback]) .topbar {
+  background-color: #120e0a; border-bottom-color: #deb07638;
+}
+.carris[data-arrived] .topbar { transition: background-color .2s, border-color .2s; }
+.carris:not([data-arrived],[data-fallback]) .history-stage { overflow: visible; }
+.carris:not([data-fallback]) .chronology {
+  transform: translateY(calc((1 - var(--travel,0)) * 100%));
+}
+.carris[data-fallback] { --travel: 1 !important; }
 .history-stage {
   display: flex; position: relative; overflow: auto; scrollbar-color: #926b42 #17120c;
   touch-action: pan-y pinch-zoom;

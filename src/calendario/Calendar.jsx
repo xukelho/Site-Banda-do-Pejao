@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Arrow, Dialog } from "../Common.jsx";
+import { monthWithEvents } from "./month.js";
 import instruments from "./instrumentos.webp";
 import "./calendar.css";
 
@@ -34,9 +35,9 @@ function Circle() {
   );
 }
 
-export default function Calendar({ active }) {
+export default function Calendar({ active, paper, fallback }) {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
-  const [month, setMonth] = useState(() => new Date(today.slice(0, 7) + "-01"));
+  const [chosenMonth, setMonth] = useState(null);
   const [events, setEvents] = useState(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -56,6 +57,21 @@ export default function Calendar({ active }) {
 
   useEffect(() => { if (!active) setSelected(null); }, [active]);
 
+  useEffect(() => {
+    if (!fallback) return;
+    const page = paper.current;
+    const menu = page.closest("main").querySelector(".topbar");
+    const observer = new ResizeObserver(() => {
+      const room = page.parentElement.clientHeight - menu.offsetHeight;
+      const scale = Math.min(page.parentElement.clientWidth / page.offsetWidth, room / page.offsetHeight);
+      page.style.setProperty("--fit", .92 * scale);
+    });
+    observer.observe(page.parentElement);
+    return () => observer.disconnect();
+  }, [paper, fallback]);
+
+  const currentMonth = today.slice(0, 7);
+  const month = chosenMonth ?? new Date(currentMonth + "-01");
   const year = month.getUTCFullYear();
   const index = month.getUTCMonth();
   const offset = (month.getUTCDay() + 6) % 7;
@@ -68,9 +84,11 @@ export default function Calendar({ active }) {
     byDate.get(event.date).push(event);
   }
 
+  const suggested = new Date(monthWithEvents(events ?? [], prefix.slice(0, 7)) + "-01");
+
   return (
-    <div className="experience agenda" hidden={!active}>
-      <section className="calendar" aria-label="Agenda da banda">
+    <>
+      <section ref={paper} className="calendar" aria-label="Agenda da banda" inert={active ? undefined : ""}>
         <img src={instruments} alt="Trompa, trompete e caixa sobre uma partitura" />
         <div className="calendar-page">
           <header>
@@ -100,12 +118,17 @@ export default function Calendar({ active }) {
           <footer role="status">
             {error ? <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>Erro ao carregar a agenda. Tentar de novo</button>
               : !events ? "A carregar a agenda…"
-              : byDate.size ? <><Circle /> Selecione um dia assinalado para ver a agenda</>
+              : byDate.size ? <><Circle /> {prefix.slice(0, 7) < currentMonth ? "Arquivo · Selecione um dia assinalado" : "Selecione um dia assinalado para ver a agenda"}</>
+              : events.length ? <>Sem eventos neste mês
+                <button className="jump-month" onClick={() => setMonth(suggested)}>
+                  Ver {monthName.format(suggested)} de {suggested.getUTCFullYear()}
+                </button>
+              </>
               : "Sem eventos agendados neste mês"}
           </footer>
         </div>
       </section>
       {selected && <EventDetails events={selected} onClose={() => setSelected(null)} />}
-    </div>
+    </>
   );
 }

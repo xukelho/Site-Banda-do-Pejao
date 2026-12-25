@@ -16,13 +16,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid #deb076; outline-offs
   content: ""; height: 2px; position: absolute; inset: auto 0 -1px; background: #d3a469;
 }
 .brand { margin-right: auto; gap: .85rem; font-family: "Playfair Display", Georgia, serif; }
-.brand span {
-  width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ba9159;
-  display: grid; place-items: center; color: #e7b670; letter-spacing: -.05em;
+.brand img {
+  width: min(60px, var(--bar) - 14px); height: min(60px, var(--bar) - 14px);
+  padding: 3px;
 }
+.topbar .brand { gap: .9rem; }
 .brand strong { font-weight: 500; font-size: 1.18rem; }
 .topbar a { gap: .45rem; }
-.topbar a span { color: #d0a367; }
 .scroll-cue {
   display: flex; align-items: center; gap: 1rem; margin-top: clamp(1.5rem, 6vh, 3.8rem);
   color: #e0b67f; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase;
@@ -137,7 +137,6 @@ dialog:has(.profile) { width: min(540px, 92vw); }
 }
 @media (max-height: 500px) {
   .experience { --bar: 50px; --controls: 74px; }
-  .brand span { width: 34px; height: 34px; }
   .opening-copy { bottom: 4vh; }
   .opening-copy h1 { font-size: 10vh; margin-top: .55rem; }
   .opening-caption, .scroll-cue { margin-top: .5rem; }
@@ -153,14 +152,10 @@ dialog:has(.profile) { width: min(540px, 92vw); }
 }
 @media (max-width: 400px) {
   .topbar { gap: 12px; padding: 0 12px; font-size: .73rem; }
-  .brand span { width: 32px; height: 32px; }
 }
 .topbar { z-index: 3; white-space: nowrap; }
 @media (max-width: 570px) {
   .topbar { justify-content: space-between; gap: 0; padding: 0 10px; }
   .topbar .brand { margin: 0; }
   .topbar .nav-external { font-size: 0; gap: 0; width: 20px; justify-content: center; }
-}
-@media (max-width: 360px) {
-  .topbar .brand { display: none; }
 }

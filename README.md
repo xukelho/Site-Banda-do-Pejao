@@ -2,6 +2,8 @@
 
 Experiência one page em React, Vite e React Three Fiber. A cena inicial é construída com geometria procedural: galeria mineira, carris, mesa de madeira e gasómetro.
 
+O brasão da navegação e do ecrã de carregamento é o [original do site da banda](https://www.bandadopejao.com/images/Logo%20ACCMP.png).
+
 ## Atualizar os músicos
 
 A pasta [`musicos/`](musicos/) contém uma subpasta por pessoa. O nome da pasta serve para encontrar a ficha. A página lê o nome e o instrumento do ficheiro JSON.
@@ -27,7 +29,7 @@ O site é público. Incluir apenas textos e fotografias autorizados para publica
 
 ## Atualizar a agenda
 
-Selecionar **Agenda** no menu ou abrir [o calendário](https://xukelho.github.io/Site-Banda-do-Pejao/calendario/). O calendário abre no mês atual em Portugal continental.
+Selecionar **Agenda** no menu ou abrir [o calendário](https://xukelho.github.io/Site-Banda-do-Pejao/calendario/). A câmara aproxima-se do calendário na parede à esquerda da mesa, antes dos quadros da História. O calendário abre no mês atual com o dia de hoje assinalado, segundo a hora de Portugal continental. Nos meses sem eventos, um atalho permite consultar o próximo mês com atuações ou o último mês do arquivo. O mês escolhido mantém-se ao mudar de secção. Recarregar a página volta a mostrar o mês atual.
 
 1. Criar uma subpasta em [`calendario/`](calendario/) com o formato `aaaa-mm-dd-nome-do-evento`, por exemplo `calendario/2027-04-25-concerto-de-primavera/`.
 2. Copiar [`evento exemplo.json`](calendario/evento%20exemplo.json) para essa pasta e editar a cópia. A pasta deve conter apenas um ficheiro JSON. O nome do ficheiro é livre.

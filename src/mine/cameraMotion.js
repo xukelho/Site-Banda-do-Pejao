@@ -1,5 +1,19 @@
 import { MathUtils } from "three";
 
+// Both the board and its camera use the same local axes and page dimensions.
+export const calendarStop = [-2.045, 2.08, -2.2];
+export const calendarAngle = 1.48;
+export const paperWidth = 1.26;
+export const paperHeight = paperWidth * 620 / 560;
+
+export function frameCalendar(aspect, position, target, fov) {
+  const distance = 1.8;
+  target.fromArray(calendarStop);
+  position.set(Math.sin(calendarAngle), 0, Math.cos(calendarAngle)).multiplyScalar(distance).add(target);
+  const height = 2 * distance * Math.tan(MathUtils.degToRad(fov / 2));
+  return height * Math.min(.87 * aspect / paperWidth, .84 / paperHeight);
+}
+
 // Travel along the centre of the rails. Screen size changes the framing,
 // never the position of the camera relative to the exhibit.
 export const frameDistance = 3.55;
@@ -28,6 +42,13 @@ export function sampleTrip(trip, camera, target, destination, focus, progress) {
   const t = MathUtils.smootherstep(progress, 0, 1);
   camera.position.lerpVectors(trip.position, destination, t);
   target.lerpVectors(trip.target, focus, t);
+  // Turn via the rails when crossing between opposite walls. Interpolating
+  // the two sight lines directly would point the lens almost straight down.
+  const fromX = trip.target.x - trip.position.x;
+  const toX = focus.x - destination.x;
+  if (fromX * toX < 0 && Math.max(trip.position.z, destination.z) < 0) {
+    target.z -= Math.min(Math.abs(fromX), Math.abs(toX)) * 4 * t * (1 - t);
+  }
   // A gradual arch over the lamp replaces the abrupt height clamp at the table.
   if (Math.max(trip.position.z, destination.z) > 0) {
     const z = camera.position.z;

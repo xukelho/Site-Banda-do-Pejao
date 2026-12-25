@@ -1,12 +1,15 @@
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
+import crest from "../brasao.png";
 import { Topbar } from "../Common.jsx";
 import { MineScene } from "../MineSceneV3.jsx";
 import { Navigation } from "./Navigation.jsx";
 import { Gallery } from "../mine/Gallery.jsx";
 import { PortraitWall } from "./PortraitWall.jsx";
 import { createGallery } from "./gallery.js";
+import CalendarBoard from "../calendario/CalendarBoard.jsx";
+import { calendarStop } from "../mine/cameraMotion.js";
 import Calendar from "../calendario/Calendar.jsx";
 import History from "../historia/History.jsx";
 import Tracks from "../historia/Tracks.jsx";
@@ -27,7 +30,7 @@ function LoadingScreen() {
   const progress = useProgress(state => Math.round(state.progress));
   return (
     <div className="loader" role="status" aria-live="polite">
-      <div className="loader-mark" aria-hidden="true">MP</div>
+      <img className="loader-mark" src={crest} alt="" />
       <p className="loader-kicker">Banda Filarmónica dos Mineiros do Pejão</p>
       <div className="loader-track" aria-label={"A preparar a experiência: " + progress + "%"}>
         <span style={{ transform: "scaleX(" + progress / 100 + ")" }} />
@@ -41,12 +44,14 @@ function LoadingScreen() {
 class SceneBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onReady(true); }
+  componentDidCatch() { this.props.onFailure(); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
 export default function App({ section, navigate, index }) {
   const travel = useRef(section === "carris" ? 1 : 0);
+  const paper = useRef(null);
+  const [failed, setFailed] = useState(false);
   const [gallery, setGallery] = useState(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -84,11 +89,12 @@ export default function App({ section, navigate, index }) {
 
   const layout = useMemo(() => gallery && trackLayout(gallery.frames, chapters.length), [gallery]);
   const historyMode = section === "carris" || section === "album" ? section : null;
+  const agenda = section === "agenda";
   const ride = section === "carris";
   const selected = section === "musicians" && gallery?.walls.length ? wall : null;
   const touring = section === "home" || section === "musicians";
   const className = historyMode ? "history " + historyMode
-    : section === "agenda" ? "in-agenda" : selected === null ? "" : "touring";
+    : agenda ? "in-agenda" : selected === null ? "" : "touring";
 
   function select(next) {
     if (next !== null) setWall(next);
@@ -109,15 +115,15 @@ export default function App({ section, navigate, index }) {
   ) : null;
 
   return (
-    <main className={"experience " + className}>
+    <main className={"experience " + className} data-fallback={failed || undefined}>
       {started && <Topbar />}
       <History mode={historyMode} index={index} navigate={navigate} picture={picture} setPicture={setPicture}>
         <div className="scene" style={{ cursor: touring && hover ? "pointer" : "auto" }}>
           {gallery && (
-            <SceneBoundary onReady={setStarted} fallback={fallback}>
+            <SceneBoundary onFailure={() => { setFailed(true); setStarted(true); }} fallback={fallback}>
               <Canvas
                 className="mine-canvas" shadows={!software} frameloop="demand"
-                style={{ position: "absolute", height: "100dvh", top: ride || selected !== null ? "calc(-1 * var(--bar))" : 0 }}
+                style={{ position: "absolute", height: "100dvh", top: selected !== null ? "calc(-1 * var(--bar))" : 0 }}
                 onCreated={state => {
                   configureRenderer(state);
                   setSoftware(!state.gl.shadowMap.enabled);
@@ -128,17 +134,18 @@ export default function App({ section, navigate, index }) {
               >
                 <Gallery travel={travel} frames={layout.frames} lamps={layout.lamps} onReady={setStarted} />
                 <MineScene travel={travel} started={started} focusPoint={gallery.walls[selected]?.position}
-                  stop={ride ? layout.stops[index] : null} touring={touring} software={software} />
+                  stop={ride ? layout.stops[index] : agenda ? calendarStop : null} touring={touring} software={software} />
                 {gallery.walls.length > 0 && <PortraitWall walls={gallery.walls} selected={selected}
                   onOpen={openProfile} onHover={setHover} highlight={focus?.id ?? profile?.id} />}
+                <CalendarBoard paper={paper} onOpen={section === "home" ? () => navigate("agenda") : undefined} />
                 <Tracks travel={travel} stops={layout.stops} index={ride ? index : null} setPicture={setPicture} />
               </Canvas>
             </SceneBoundary>
           )}
+          <Calendar active={agenda} paper={paper} fallback={failed} />
           <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
         </div>
       </History>
-      <Calendar active={section === "agenda"} />
       {!started && <LoadingScreen />}
       {started && touring && (
         <Navigation gallery={gallery} error={error} retry={() => setAttempt(n => n + 1)}

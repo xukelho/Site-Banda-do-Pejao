@@ -93,7 +93,7 @@ export default function History({ mode, index, navigate, picture, setPicture, ch
       <div className={mode ? "history-stage" : "scene-holder"} ref={stage}
         onTouchStart={e => { touch.current = e.touches.length === 1 ? e.touches[0] : null; }} onTouchEnd={mode ? swipe : undefined}>
         <div className={mode === "carris" ? "journey" : "scene-holder"}>
-          {children}
+          <div className={mode === "carris" ? "ride-window" : "scene-holder"}>{children}</div>
           {mode === "carris" && <Journey {...{ chapter, index, go, setPicture, stage }} paused={!!picture} />}
         </div>
         {album && <Album {...{ chapter, index, direction, cover, setCover, setPicture, go }} />}
