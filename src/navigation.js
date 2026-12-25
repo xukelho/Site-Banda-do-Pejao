@@ -1,4 +1,7 @@
+import { sectionPaths } from "./arquivo/sections.js";
+
 const paths = {
+  ...sectionPaths,
   home: "",
   musicians: "musicos/",
   agenda: "calendario/",

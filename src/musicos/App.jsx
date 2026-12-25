@@ -2,6 +2,8 @@ import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
 import crest from "../brasao.png";
+import { displays, sections } from "../arquivo/sections.js";
+import Exhibit from "../arquivo/Exhibit.jsx";
 import { Topbar } from "../Common.jsx";
 import { MineScene } from "../MineSceneV3.jsx";
 import { Navigation } from "./Navigation.jsx";
@@ -89,12 +91,13 @@ export default function App({ section, navigate, index }) {
 
   const layout = useMemo(() => gallery && trackLayout(gallery.frames, chapters.length), [gallery]);
   const historyMode = section === "carris" || section === "album" ? section : null;
+  const display = displays[sections[section]?.display];
   const agenda = section === "agenda";
   const ride = section === "carris";
   const selected = section === "musicians" && gallery?.walls.length ? wall : null;
   const touring = section === "home" || section === "musicians";
   const className = historyMode ? "history " + historyMode
-    : agenda ? "in-agenda" : selected === null ? "" : "touring";
+    : display ? "visiting" : agenda ? "in-agenda" : selected === null ? "" : "touring";
 
   function select(next) {
     if (next !== null) setWall(next);
@@ -134,7 +137,7 @@ export default function App({ section, navigate, index }) {
               >
                 <Gallery travel={travel} frames={layout.frames} lamps={layout.lamps} onReady={setStarted} />
                 <MineScene travel={travel} started={started} focusPoint={gallery.walls[selected]?.position}
-                  stop={ride ? layout.stops[index] : agenda ? calendarStop : null} touring={touring} software={software} />
+                  stop={ride ? layout.stops[index] : agenda ? calendarStop : display ?? null} touring={touring} software={software} />
                 {gallery.walls.length > 0 && <PortraitWall walls={gallery.walls} selected={selected}
                   onOpen={openProfile} onHover={setHover} highlight={focus?.id ?? profile?.id} />}
                 <CalendarBoard paper={paper} onOpen={section === "home" ? () => navigate("agenda") : undefined} />
@@ -146,6 +149,7 @@ export default function App({ section, navigate, index }) {
           <div className={"vignette " + (started ? "vignette-ready" : "")} aria-hidden="true" />
         </div>
       </History>
+      {display && <Exhibit section={section} navigate={navigate} />}
       {!started && <LoadingScreen />}
       {started && touring && (
         <Navigation gallery={gallery} error={error} retry={() => setAttempt(n => n + 1)}

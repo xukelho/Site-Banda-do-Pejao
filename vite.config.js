@@ -1,9 +1,11 @@
+import { sectionPaths } from "./src/arquivo/sections.js";
 import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { extname, join } from "node:path";
+import { extname, join, sep } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readMusicians } from "./scripts/musicians.js";
+import { readMedia, readDocuments } from "./scripts/archive.js";
 import { readEvents } from "./scripts/events.js";
 
 const base = process.env.GITHUB_ACTIONS ? "/Site-Banda-do-Pejao/" : "/";
@@ -78,12 +80,38 @@ function musicians() {
   };
 }
 
-function historyPages() {
+// Keep growing collections out of the initial JS and only publish referenced files.
+function archive(root, read) {
+  const fileName = root + "/lista.json";
+  function catalog(emit) {
+    return JSON.stringify(read(root, path => {
+      const parts = path.split(sep);
+      if (emit) emit({ type: "asset", fileName: parts.join("/"), source: readFileSync(path) });
+      return base + parts.map(encodeURIComponent).join("/");
+    }));
+  }
   return {
-    name: "history-pages",
+    name: "archive-" + root,
+    configureServer(server) {
+      server.middlewares.use(base + fileName, (_, res) => {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(catalog());
+      });
+    },
+    generateBundle() {
+      const source = catalog(asset => this.emitFile(asset));
+      this.emitFile({ type: "asset", fileName, source });
+    },
+  };
+}
+
+function sectionPages() {
+  return {
+    name: "section-pages",
     writeBundle({ dir }) {
-      for (const mode of ["album", "carris"]) {
-        const path = join(dir, "historia", mode);
+      for (const route of ["historia/album", "historia/carris", ...Object.values(sectionPaths)]) {
+        const path = join(dir, route);
         mkdirSync(path, { recursive: true });
         copyFileSync(join(dir, "index.html"), join(path, "index.html"));
       }
@@ -91,4 +119,7 @@ function historyPages() {
   };
 }
 
-export default defineConfig({ plugins: [react(), musicians(), calendar(), historyPages()], base });
+export default defineConfig({ plugins: [
+  react(), musicians(), calendar(), sectionPages(),
+  archive("multimedia", readMedia), archive("documentos", readDocuments),
+], base });

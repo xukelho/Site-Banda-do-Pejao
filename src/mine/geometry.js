@@ -8,6 +8,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 const noise = new ImprovedNoise();
 const sample = (x, y, z) => noise.noise(x + 24, y + 71, z + 42);
 const clamp = x => MathUtils.clamp(x, 0, 1);
+const entrance = 12.5;
 const sides = [-1, 1];
 export const supportDepth = .34;
 export const frames = [8.8, 6.35, 3.9, 1.4, -1.05, -3.4, -5.95, -8.45, -11, -13.6, -16, -18.4, -21, -23.5, -25.8];
@@ -17,7 +18,7 @@ function grid(width, depth, length, point, inward = false) {
   const pos = [], uv = [], colors = [], indices = [];
   for (let j = 0; j <= depth; j++) {
     for (let i = 0; i <= width; i++) {
-      const [x,y,z,u,v,shade] = point(i / width, 10 - length * j / depth);
+      const [x,y,z,u,v,shade] = point(i / width, entrance - length * j / depth);
       pos.push(x,y,z);
       uv.push(u,v);
       colors.push(shade,shade,shade);
@@ -76,8 +77,8 @@ function floor(contacts, length) {
   const {color,position} = geo.attributes;
   for (const [x,z,r] of contacts) {
     const radius = r*1.7+.05;
-    const minRow = Math.max(0, Math.floor((10-z-radius)*depth/length));
-    const maxRow = Math.min(depth, Math.ceil((10-z+radius)*depth/length));
+    const minRow = Math.max(0, Math.floor((entrance-z-radius)*depth/length));
+    const maxRow = Math.min(depth, Math.ceil((entrance-z+radius)*depth/length));
     for (let j=minRow; j<=maxRow; j++) {
       for (let i=0; i<=width; i++) {
         const k = j*(width+1)+i;
@@ -148,7 +149,7 @@ function supports(random, frames, length) {
       }
     });
   });
-  for (let i=Math.ceil((10-length)/.83);i<=12;i++) {
+  for (let i=Math.ceil((entrance-length)/.83);i<=Math.floor(entrance/.83);i++) {
     const z=i*.83;
     beam([-1.01,.003,z],[.98,.003,z],.105,.195+random()*.05,.6);
     for(const sign of sides) {
@@ -156,7 +157,7 @@ function supports(random, frames, length) {
       for (const offset of [-.087,.087]) iron.push(bar(sign*.62+offset,.089,z,.033,.05,.044));
     }
   }
-  const centre = 10 - length / 2;
+  const centre = entrance - length / 2;
   for(const sign of sides) {
     const x = sign*.62;
     iron.push(bar(x,.086,centre,.138,.022,length),bar(x,.133,centre,.027,.077,length));
@@ -202,8 +203,10 @@ function spoil(random,contacts) {
   return mergeGeometries(rocks);
 }
 
-export function buildMine(supportsZ = frames) {
-  const length = 10.2 - supportsZ.at(-1);
+export function buildMine(galleryFrames = frames) {
+  // Extend the entrance behind the opening camera without renumbering portrait bays.
+  const supportsZ = [11.25, ...galleryFrames];
+  const length = entrance + .2 - supportsZ.at(-1);
   let seed = 891;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const contacts = supportsZ.flatMap(z => sides.map(sign => [sign*2.6,z,.26]));

@@ -61,9 +61,18 @@ export function Gallery({onReady, frames, lamps = fixtures, travel}) {
   const back = useRef();
   useFrame(({camera}) => {
     const t = travel?.current ?? 0;
-    fill.current.position.z = MathUtils.lerp(6.6, camera.position.z - 7, t);
+    fill.current.position.set(1.2, 2, MathUtils.lerp(6.6, camera.position.z - 7, t));
     fill.current.color.lerpColors(entranceColor, galleryColor, t);
     fill.current.intensity = 15 + 11 * t;
+    const { exhibit, illumination } = camera.userData;
+    if (exhibit) {
+      const light = fill.current;
+      light.position.x = MathUtils.lerp(light.position.x, exhibit.side * .28, illumination);
+      light.position.y = MathUtils.lerp(light.position.y, exhibit.y + 1.24, illumination);
+      light.position.z = MathUtils.lerp(light.position.z, exhibit.z + exhibit.side * .85, illumination);
+      light.color.lerp(galleryColor, illumination * .79);
+      light.intensity += 12 * illumination;
+    }
     back.current.position.z = MathUtils.lerp(-7, camera.position.z - 14, t);
     back.current.intensity = 15 + 17 * t;
     back.current.distance = 7 + 4 * t;

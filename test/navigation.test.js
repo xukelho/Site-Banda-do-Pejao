@@ -1,3 +1,4 @@
+import { sectionPaths } from "../src/arquivo/sections.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readRoute, routeUrl } from "../src/navigation.js";
@@ -7,7 +8,7 @@ import { createGallery } from "../src/musicos/gallery.js";
 
 test("A navegação preserva os caminhos diretos na raiz e no GitHub Pages", () => {
   for (const base of ["/", "/Site-Banda-do-Pejao/"]) {
-    for (const section of ["home", "musicians", "agenda", "carris", "album"]) {
+    for (const section of ["home", "musicians", "agenda", "carris", "album", ...Object.keys(sectionPaths)]) {
       const url = new URL(routeUrl(base, section, "1962-o-pejao"), "https://example.com");
       for (const pathname of [url.pathname, url.pathname + "index.html", url.pathname.slice(0, -1)]) {
         const route = readRoute({ pathname, hash: url.hash }, base);

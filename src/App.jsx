@@ -1,3 +1,4 @@
+import { sections } from "./arquivo/sections.js";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Routing } from "./Common.jsx";
 import { readRoute, routeUrl } from "./navigation.js";
@@ -35,7 +36,7 @@ function Site() {
       window.removeEventListener("hashchange", restore);
     };
   }, []);
-  useEffect(() => { document.title = titles[section]; }, [section]);
+  useEffect(() => { document.title = titles[section] ?? sections[section].title + " · Banda do Pejão"; }, [section]);
 
   function navigate(next, id = chapter) {
     if (section === next && id === chapter) return;

@@ -14,6 +14,15 @@ export function frameCalendar(aspect, position, target, fov) {
   return height * Math.min(.87 * aspect / paperWidth, .84 / paperHeight);
 }
 
+// Keep the full drawing buffer. Offset its optical centre into the free
+// space beside the text (above the text in portrait orientation).
+export function frameDisplay(display, width, height, position, target, fov) {
+  target.set(display.side * 1.73, display.y, display.z);
+  position.set(-display.side * .77, display.y + .46, display.z + .42);
+  const lens = 2 * position.distanceTo(target) * Math.tan(MathUtils.degToRad(fov / 2));
+  return lens * .85 * Math.min(width / height / display.width, 1 / display.height);
+}
+
 // Travel along the centre of the rails. Screen size changes the framing,
 // never the position of the camera relative to the exhibit.
 export const frameDistance = 3.55;
@@ -31,7 +40,8 @@ export function startTrip(camera, target, destination, light, betweenChapters) {
     : MathUtils.clamp(1.15 + distance * .05, 1.4, 2.35);
   return {
     position: camera.position.clone(), target: target.clone(),
-    zoom: camera.zoom, offset: camera.view?.offsetY ?? 0, light,
+    zoom: camera.zoom, offsetX: camera.view?.offsetX ?? 0, offset: camera.view?.offsetY ?? 0, light,
+    exhibit: camera.userData.exhibit, illumination: camera.userData.illumination,
     elapsed: 0, duration,
   };
 }
@@ -46,7 +56,7 @@ export function sampleTrip(trip, camera, target, destination, focus, progress) {
   // the two sight lines directly would point the lens almost straight down.
   const fromX = trip.target.x - trip.position.x;
   const toX = focus.x - destination.x;
-  if (fromX * toX < 0 && Math.max(trip.position.z, destination.z) < 0) {
+  if (fromX * toX < 0 && Math.abs(trip.position.z - trip.target.z) < 2 && Math.abs(destination.z - focus.z) < 2) {
     target.z -= Math.min(Math.abs(fromX), Math.abs(toX)) * 4 * t * (1 - t);
   }
   // A gradual arch over the lamp replaces the abrupt height clamp at the table.
